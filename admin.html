@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="only dark" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>QSS Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body>
+    <svg
+      width="0"
+      height="0"
+      aria-hidden="true"
+      style="position: absolute; pointer-events: none"
+    >
+      <defs>
+        <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity=".38" />
+          <stop offset=".45" stop-color="#fff" stop-opacity="0" />
+          <stop offset="1" stop-color="#000" stop-opacity=".28" />
+        </linearGradient>
+        <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#f4f6f8" />
+          <stop offset="1" stop-color="#8e96a0" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <!-- ===== Login ===== -->
+    <section id="login" class="login" hidden>
+      <form id="login-form" class="login-card" autocomplete="on">
+        <div class="brand">QSS <span>Admin</span></div>
+        <p class="muted">Sign in to manage your store.</p>
+        <label
+          >Email<input
+            id="l-email"
+            type="email"
+            required
+            autocomplete="username"
+        /></label>
+        <label
+          >Password<input
+            id="l-pass"
+            type="password"
+            required
+            autocomplete="current-password"
+        /></label>
+        <p id="login-err" class="error" role="alert" hidden></p>
+        <button id="login-btn" class="btn primary" type="submit">
+          Sign in
+        </button>
+      </form>
+    </section>
+
+    <!-- ===== App ===== -->
+    <div id="app" hidden>
+      <header class="topbar">
+        <div class="brand">QSS <span>Admin</span></div>
+        <nav class="tabs" role="tablist">
+          <button class="tab active" data-tab="products" role="tab">
+            Products
+          </button>
+          <button class="tab" data-tab="models" role="tab">
+            Models &amp; Colors
+          </button>
+          <button class="tab" data-tab="categories" role="tab">
+            Categories
+          </button>
+        </nav>
+        <div class="who">
+          <span id="who-email" class="muted"></span>
+          <span id="who-role" class="role"></span>
+          <a class="btn ghost" href="index.html" target="_blank" rel="noopener"
+            >View store</a
+          >
+          <button id="logout" class="btn ghost" type="button">Sign out</button>
+        </div>
+      </header>
+
+      <main class="wrap">
+        <!-- Products tab -->
+        <section id="tab-products">
+          <div class="toolbar">
+            <input id="search" type="search" placeholder="Search products…" />
+            <button id="add-product" class="btn primary" type="button">
+              + Add product
+            </button>
+          </div>
+          <div
+            id="filter-pills"
+            class="chips-row scroll"
+            role="tablist"
+            aria-label="Filter by category"
+          ></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                  <th>Available</th>
+                  <th>Featured</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="products-body"></tbody>
+            </table>
+          </div>
+          <p id="products-empty" class="muted center" hidden>
+            No products found.
+          </p>
+        </section>
+
+        <!-- Models & Colors Library tab -->
+        <section id="tab-models" hidden>
+          <div class="toolbar">
+            <input
+              id="model-lib-search"
+              type="search"
+              placeholder="Search model (e.g. iPhone 13, iPhone 16 Pro Max)…"
+            />
+          </div>
+          <p class="muted" style="margin-bottom: 1rem; font-size: 0.85rem">
+            Upload up to <b>3 photos per color</b> once. Every device you add
+            with that model &amp; color inherits these photos automatically—even
+            if stock reaches 0 or devices are deleted.
+          </p>
+          <div id="models-lib-list" class="models-grid"></div>
+        </section>
+
+        <!-- Categories tab -->
+        <section id="tab-categories" hidden>
+          <form id="cat-form" class="toolbar">
+            <input
+              id="cat-label"
+              type="text"
+              placeholder="New category name (e.g. Mac)"
+              maxlength="30"
+              required
+            />
+            <button class="btn primary" type="submit">+ Add category</button>
+          </form>
+          <p class="muted">
+            A category appears in the store only if it is <b>visible</b> and has
+            at least one product.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Products</th>
+                  <th>Available</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="cats-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ===== Product modal ===== -->
+    <div id="modal" class="modal" hidden>
+      <div
+        class="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+      >
+        <div class="modal-head">
+          <h2 id="modal-title">Add product</h2>
+          <button
+            id="modal-close"
+            class="icon"
+            type="button"
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </div>
+        <form id="product-form" class="form">
+          <div class="field">
+            <span class="lbl">Category *</span>
+            <div
+              id="c-cat"
+              class="chips-row"
+              role="radiogroup"
+              aria-label="Category"
+            ></div>
+          </div>
+
+          <div class="field" id="model-field">
+            <span class="lbl">Device model *</span>
+            <button id="model-btn" class="picker-btn" type="button">
+              <span id="model-text" class="muted">Choose model…</span
+              ><span class="chev">▾</span>
+            </button>
+          </div>
+
+          <!-- Single Color Selection + Linked Model Color Photos -->
+          <div class="field color-box">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 0.5rem;
+                flex-wrap: wrap;
+              "
+            >
+              <span class="lbl">Device color (1 color per unit) *</span>
+              <button
+                id="add-model-color-btn"
+                class="btn ghost small"
+                type="button"
+              >
+                + Add color to model
+              </button>
+            </div>
+            <div
+              id="c-color"
+              class="chips-row multi"
+              role="radiogroup"
+              aria-label="Device color"
+            ></div>
+
+            <!-- Add custom color inline form -->
+            <div id="new-color-form" class="inline-color-add" hidden>
+              <input
+                id="nc-hex"
+                type="color"
+                value="#39729b"
+                aria-label="Color hex"
+              />
+              <input
+                id="nc-name"
+                type="text"
+                placeholder="Official color name (e.g. Desert Titanium)"
+                maxlength="30"
+              />
+              <button id="nc-save" class="btn primary small" type="button">
+                Add
+              </button>
+              <button id="nc-cancel" class="btn ghost small" type="button">
+                Cancel
+              </button>
+            </div>
+
+            <!-- Photos shared across all units of (Model + Selected Color) -->
+            <div class="model-photos-strip">
+              <div class="mps-head" id="mps-head">
+                <span id="mps-label" class="muted small"
+                  >Photos for this model &amp; color (max 3):</span
+                >
+                <label class="check small" id="autofit-wrap"
+                  ><input id="f-autofit" type="checkbox" checked /> Remove
+                  background</label
+                >
+              </div>
+              <div id="mps-list" class="real-grid"></div>
+              <div id="mps-upload-wrap">
+                <input
+                  id="f-color-photos"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  hidden
+                />
+                <button
+                  id="pick-color-photos"
+                  class="btn ghost small"
+                  type="button"
+                >
+                  + Upload photos for this color (max 3)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid2">
+            <label
+              >Display Name *<input
+                id="f-name"
+                required
+                maxlength="60"
+                placeholder="e.g. iPhone 13"
+            /></label>
+            <label
+              >Small label<input
+                id="f-tag"
+                maxlength="24"
+                placeholder="BEST VALUE"
+            /></label>
+          </div>
+          <label
+            >Description<textarea
+              id="f-desc"
+              rows="2"
+              maxlength="320"
+            ></textarea>
+          </label>
+
+          <div class="field">
+            <span class="lbl">Condition</span>
+            <div
+              id="c-cond"
+              class="chips-row"
+              role="radiogroup"
+              aria-label="Condition"
+            ></div>
+          </div>
+
+          <div class="field" id="grade-field">
+            <span class="lbl">Condition grade (optional)</span>
+            <div
+              id="c-grade"
+              class="chips-row multi"
+              role="radiogroup"
+              aria-label="Condition grade"
+            ></div>
+          </div>
+
+          <div class="field">
+            <span class="lbl">Storage</span>
+            <div
+              id="c-storage"
+              class="chips-row multi"
+              role="radiogroup"
+              aria-label="Storage"
+            ></div>
+          </div>
+
+          <div class="field" id="battery-field">
+            <span class="lbl">Battery health (%)</span>
+            <div class="battery-row">
+              <input
+                id="f-battery"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="100"
+                step="1"
+                placeholder="e.g. 92"
+              />
+              <div id="battery-preview" class="battery-preview"></div>
+            </div>
+          </div>
+
+          <div class="grid2">
+            <label
+              >Price *<input
+                id="f-price"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                step="1"
+                required
+            /></label>
+            <label
+              >Instead of (Old price)<input
+                id="f-old-price"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                step="1"
+                placeholder="Optional"
+            /></label>
+          </div>
+          <label
+            >Stock<input
+              id="f-stock"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              step="1"
+              value="1"
+          /></label>
+
+          <div class="checks">
+            <label class="check"
+              ><input id="f-visible" type="checkbox" checked /> Available in
+              store (uncheck = Sold Out)</label
+            >
+
+            <label class="check"
+              ><input id="f-featured" type="checkbox" /> Featured product</label
+            >
+          </div>
+
+          <details class="adv">
+            <summary>Advanced</summary>
+            <label>
+              Placeholder drawing (when no photo is uploaded for this color)
+              <select id="f-type">
+                <option value="phone">Phone</option>
+                <option value="tablet">Tablet</option>
+                <option value="watch">Watch</option>
+                <option value="buds">Earbuds</option>
+                <option value="laptop">Laptop</option>
+                <option value="charger">Charger</option>
+              </select>
+            </label>
+          </details>
+
+          <p id="form-err" class="error" role="alert" hidden></p>
+          <div class="modal-foot">
+            <button id="cancel" class="btn ghost" type="button">Cancel</button>
+            <button id="save-product-btn" class="btn primary" type="submit">
+              Save product
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="picker" class="picker" hidden>
+      <div
+        class="picker-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="picker-title"
+      >
+        <div class="picker-head">
+          <h3 id="picker-title">Choose</h3>
+          <button
+            id="picker-close"
+            class="icon"
+            type="button"
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </div>
+        <input
+          id="picker-search"
+          type="search"
+          placeholder="Search…"
+          autocomplete="off"
+        />
+        <div id="picker-list" class="picker-list" role="listbox"></div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+
+    <script src="products.js"></script>
+    <script src="art.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data.js"></script>
+    <script src="admin.js"></script>
+  </body>
+</html>
