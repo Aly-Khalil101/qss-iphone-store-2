@@ -465,6 +465,12 @@
               <option value="price-desc">Price: High to Low</option>
               <option value="battery-desc">Battery: Highest</option>
             </select>
+            <button
+              id="layout-toggle"
+              class="layout-toggle"
+              type="button"
+              aria-label="Switch to grid layout"
+            ></button>
           </div>
         </div>
         <div
@@ -480,7 +486,13 @@
           aria-label="Device models"
           hidden
         ></div>
-        <div id="grid" class="grid"></div>
+        <div id="grid" class="grid layout-slides"></div>
+        <nav
+          id="pagination"
+          class="pagination"
+          aria-label="Product pages"
+          hidden
+        ></nav>
         <div id="empty-state" class="empty-state" hidden>
           <p>No matching devices found.</p>
           <button type="button" id="reset-filters" class="btn-pill btn-ghost">

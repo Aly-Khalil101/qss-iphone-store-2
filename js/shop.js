@@ -169,7 +169,20 @@
   let subModel = "all";
   let query = "";
   let sortBy = "default";
+  const PAGE_SIZE = 8;
+  let currentPage = 1;
+  let layoutMode = "slides";
+  try {
+    const savedLayout = localStorage.getItem("qss-layout");
+    if (savedLayout === "grid" || savedLayout === "slides") {
+      layoutMode = savedLayout;
+    }
+  } catch (e) {}
   const selectedState = new Map();
+
+  function resetPage() {
+    currentPage = 1;
+  }
 
   function getSelection(p) {
     const s = selectedState.get(String(p.id)) || { colorIdx: 0, storageIdx: 0 };
@@ -189,6 +202,7 @@
 
   function resetSort() {
     sortBy = "default";
+    resetPage();
     const sel = $("#sort-select");
     if (sel) sel.value = "default";
   }
@@ -203,6 +217,7 @@
     if (hideBattery) {
       if (sortBy === "battery-desc") {
         sortBy = "default";
+          resetPage();
         sel.value = "default";
       }
       if (existing) existing.remove();
@@ -354,15 +369,33 @@
       ? `All ${catObj.label}s (${catItems.length})`
       : `All (${catItems.length})`;
 
-    const pillsHTML = [
-      `<button class="pill sub" role="tab" data-model="all" aria-selected="${subModel === "all"}">${allLabel}</button>`,
-      ...[...counts.entries()].map(
-        ([modelName, count]) =>
-          `<button class="pill sub" role="tab" data-model="${esc(modelName)}" aria-selected="${subModel === modelName}">${modelName} <small>(${count})</small></button>`,
-      ),
-    ].join("");
+    const sortedModels = [...counts.entries()].sort((a, b) =>
+      a[0].localeCompare(b[0], undefined, {
+        numeric: true,
+        sensitivity: "base",
+      }),
+    );
 
-    box.innerHTML = pillsHTML;
+    if (counts.size <= 2) {
+      box.innerHTML = [
+        `<button class="pill sub" role="tab" data-model="all" aria-selected="${subModel === "all"}">${allLabel}</button>`,
+        ...sortedModels.map(
+          ([modelName, count]) =>
+            `<button class="pill sub" role="tab" data-model="${esc(modelName)}" aria-selected="${subModel === modelName}">${modelName} <small>(${count})</small></button>`,
+        ),
+      ].join("");
+    } else {
+      box.innerHTML =
+        `<select id="sub-model-select" class="sub-model-select" aria-label="Filter by model">` +
+        `<option value="all"${subModel === "all" ? " selected" : ""}>${esc(allLabel)}</option>` +
+        sortedModels
+          .map(
+            ([modelName, count]) =>
+              `<option value="${esc(modelName)}"${subModel === modelName ? " selected" : ""}>${esc(modelName)} (${count})</option>`,
+          )
+          .join("") +
+        `</select>`;
+    }
     box.hidden = false;
   }
 
@@ -373,6 +406,7 @@
     if (b.dataset.cat === category && !query) return;
     category = b.dataset.cat;
     subModel = "all";
+    resetPage();
     resetSort();
     renderPills();
     swapGrid();
@@ -384,6 +418,17 @@
     const nextModel = b.dataset.model;
     if (nextModel === subModel) return;
     subModel = nextModel;
+    resetPage();
+    renderSubPills();
+    swapGrid();
+  });
+
+  $("#sub-pills")?.addEventListener("change", (e) => {
+    const select = e.target.closest("#sub-model-select");
+    if (!select) return;
+    if (select.value === subModel) return;
+    subModel = select.value;
+    resetPage();
     renderSubPills();
     swapGrid();
   });
@@ -531,12 +576,16 @@
   }
 
   function renderGrid() {
-    const list = visibleList();
+    const allItems = visibleList();
+    const totalPages = Math.max(1, Math.ceil(allItems.length / PAGE_SIZE));
+    if (currentPage > totalPages) currentPage = totalPages;
+    const startIndex = (currentPage - 1) * PAGE_SIZE;
+    const list = allItems.slice(startIndex, startIndex + PAGE_SIZE);
     const grid = $("#grid");
     grid.innerHTML = list.map(cardHTML).join("");
     grid.hidden = list.length === 0;
     $("#empty-state").hidden = list.length > 0;
-    const n = list.length;
+    const n = allItems.length;
     const noun = n === 1 ? "device" : "devices";
     $("#results-count").textContent = query
       ? `${n} ${n === 1 ? "result" : "results"} for “${query.trim()}”`
@@ -552,7 +601,30 @@
     } else {
       $("#shop-heading").textContent = "All Products";
     }
+    renderPagination(allItems.length);
     observeReveal();
+  }
+
+  function renderPagination(totalItems) {
+    const pagination = $("#pagination");
+    if (!pagination) return;
+    const totalPages = Math.ceil(totalItems / PAGE_SIZE);
+    if (totalPages <= 1) {
+      pagination.hidden = true;
+      pagination.innerHTML = "";
+      return;
+    }
+
+    pagination.hidden = false;
+    const previousDisabled = currentPage === 1 ? " disabled" : "";
+    const nextDisabled = currentPage === totalPages ? " disabled" : "";
+    pagination.innerHTML =
+      `<button type="button" class="pagination-arrow" data-page="${currentPage - 1}" aria-label="Previous page"${previousDisabled}>‹</button>` +
+      Array.from({ length: totalPages }, (_, index) => {
+        const page = index + 1;
+        return `<button type="button" class="pagination-page${page === currentPage ? " active" : ""}" data-page="${page}"${page === currentPage ? ' aria-current="page"' : ""}>${page}</button>`;
+      }).join("") +
+      `<button type="button" class="pagination-arrow" data-page="${currentPage + 1}" aria-label="Next page"${nextDisabled}>›</button>`;
   }
 
   function clearSearch() {
@@ -568,6 +640,7 @@
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
       query = e.target.value.trim();
+      resetPage();
       $("#featured").hidden = !!query;
       renderPills();
       renderGrid();
@@ -585,6 +658,7 @@
     clearSearch();
     category = "all";
     subModel = "all";
+    resetPage();
     resetSort();
     scrolledForSearch = false;
     renderPills();
@@ -593,7 +667,54 @@
 
   $("#sort-select")?.addEventListener("change", (e) => {
     sortBy = e.target.value || "default";
+    resetPage();
     swapGrid();
+  });
+
+  function applyLayoutMode() {
+    const grid = $("#grid");
+    const toggle = $("#layout-toggle");
+    if (!grid || !toggle) return;
+    grid.classList.toggle("layout-slides", layoutMode === "slides");
+    grid.classList.toggle("layout-grid", layoutMode === "grid");
+
+    if (layoutMode === "slides") {
+      toggle.innerHTML =
+        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="3" y="13" width="7" height="7" rx="1"/><rect x="14" y="13" width="7" height="7" rx="1"/></svg><span>Grid</span>`;
+      toggle.setAttribute("aria-label", "Switch to grid layout");
+    } else {
+      toggle.innerHTML =
+        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="14" height="16" rx="2"/><path d="M21 7v10"/></svg><span>Slides</span>`;
+      toggle.setAttribute("aria-label", "Switch to slides layout");
+    }
+  }
+
+  $("#layout-toggle")?.addEventListener("click", () => {
+    layoutMode = layoutMode === "slides" ? "grid" : "slides";
+    try {
+      localStorage.setItem("qss-layout", layoutMode);
+    } catch (e) {}
+    applyLayoutMode();
+    const grid = $("#grid");
+    if (grid) grid.scrollLeft = 0;
+  });
+
+  $("#pagination")?.addEventListener("click", (e) => {
+    const button = e.target.closest("[data-page]");
+    if (!button || button.disabled) return;
+    const totalPages = Math.ceil(visibleList().length / PAGE_SIZE);
+    const nextPage = Number(button.dataset.page);
+    if (!Number.isInteger(nextPage) || nextPage < 1 || nextPage > totalPages)
+      return;
+    if (nextPage === currentPage) return;
+    currentPage = nextPage;
+    const grid = $("#grid");
+    if (grid) grid.scrollLeft = 0;
+    renderGrid();
+    const productsSection = $("#products");
+    if (productsSection && productsSection.getBoundingClientRect().top < 0) {
+      productsSection.scrollIntoView({ behavior: "smooth" });
+    }
   });
 
   /* ---------- المنتج المميز ---------- */
@@ -1161,6 +1282,11 @@
   /* ---------- ظهور العناصر مع الـ scroll ---------- */
   let io;
   function observeReveal() {
+    const slideCards = $$(".grid.layout-slides .card");
+    slideCards.forEach((card) => {
+      card.style.transitionDelay = "0ms";
+      card.classList.add("in");
+    });
     if (!("IntersectionObserver" in window))
       return $$(".reveal").forEach((el) => el.classList.add("in"));
     io =
@@ -1210,6 +1336,7 @@
         .filter((c) => c.visible !== false && used.has(c.id))
         .map((c) => ({ id: c.id, label: esc(c.label) })),
     ];
+    applyLayoutMode();
     cleanCart();
     renderPills();
     renderFeatured();
@@ -1238,6 +1365,7 @@
     setTimeout(tick, 4000);
   }
   startLiveCounter();
+  applyLayoutMode();
   $("#store-load-retry")?.addEventListener("click", () => {
     const errorState = $("#store-load-error");
     if (errorState) errorState.hidden = true;
