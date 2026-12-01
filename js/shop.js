@@ -451,9 +451,8 @@
   }
   function condBadge(p) {
     if (p.isSold) return `<span class="badge sold-tag">OUT OF STOCK</span>`;
-    const label =
-      COND[p.condition].toUpperCase() + (p.grade ? ` · ${p.grade}` : "");
-    return `<span class="badge cond-${p.condition}">${label}</span>`;
+    if (p.condition === "used") return "";
+    return `<span class="badge cond-${p.condition}">${COND[p.condition].toUpperCase()}</span>`;
   }
 
   /* ---------- عرض الألوان والمساحات (سواء واحد أو متعدد) ---------- */
@@ -530,7 +529,6 @@
       p.storages.length === 1
         ? `<span class="meta">${p.storages[0].label}</span>`
         : "",
-      p.grade ? `<span class="meta grade">Grade ${p.grade}</span>` : "",
       low ? `<span class="meta warn">Only ${p.stock} left</span>` : "",
     ].join("");
 
@@ -739,7 +737,7 @@
         <span class="tag">FEATURED · ${p.tag}</span>
         <h2>${p.name}</h2>
         <p>${p.desc}</p>
-        <div class="chips">${p.battery ? `<span class="bat inline" data-lvl="${batteryLevel(p.battery)}">${batteryIcon(p.battery)}<b>${p.battery}%</b></span>` : ""}<span class="cond-chip">${COND[p.condition]}${p.grade ? " · Grade " + p.grade : ""}</span>${chips}</div>
+        <div class="chips">${p.battery ? `<span class="bat inline" data-lvl="${batteryLevel(p.battery)}">${batteryIcon(p.battery)}<b>${p.battery}%</b></span>` : ""}${p.condition !== "used" ? `<span class="cond-chip">${COND[p.condition]}</span>` : ""}${chips}</div>
         ${p.storages.length > 1 ? `<div style="margin-top:.9rem">${storageSelectorHTML(p, sel.storageIdx)}</div>` : ""}
         <div style="margin-top:.85rem">${colorSelectorHTML(p, sel.colorIdx)}</div>
         <div class="feat-buy">
@@ -783,9 +781,6 @@
       p.storages.length === 1
         ? `<span class="pm-spec">Storage: <b>${p.storages[0].label}</b></span>`
         : "",
-      p.grade
-        ? `<span class="pm-spec grade">Grade: <b>${p.grade}</b></span>`
-        : "",
       `<span class="pm-spec">${out ? "Out of stock" : `In stock: <b>${p.stock}</b>`}</span>`,
       ...(p.specs || []).map((s) => `<span class="pm-spec">${s}</span>`),
     ]
@@ -817,7 +812,9 @@
           ${
             out
               ? `<span class="badge sold-tag" style="position:static">OUT OF STOCK</span>`
-              : `<span class="badge cond-${p.condition}" style="position:static">${COND[p.condition].toUpperCase()}${p.grade ? ` · GRADE ${p.grade}` : ""}</span>`
+              : p.condition === "used"
+                ? ""
+                : `<span class="badge cond-${p.condition}" style="position:static">${COND[p.condition].toUpperCase()}</span>`
           }
           ${p.battery ? `<span class="bat inline" data-lvl="${batteryLevel(p.battery)}">${batteryIcon(p.battery)}<b>Battery ${p.battery}%</b></span>` : ""}
         </div>
@@ -1139,16 +1136,18 @@
       const isTaxIncl = p ? p.taxIncluded : it.taxIncluded;
       const taxLabel = isTaxIncl ? "شامل الضريبة" : "غير شامل الضريبة";
 
-      const condParts = [condMap[p.condition] || "New"];
+      const condParts =
+        p.condition === "used" ? [] : [condMap[p.condition] || "New"];
       if (p.condition !== "new") {
-        if (p.grade) condParts.push(`Grade ${decodeEntities(p.grade)}`);
         if (p.battery) condParts.push(`Battery ${p.battery}%`);
       }
 
       lines.push(`*${idx + 1}. ${name}*`);
       if (colorName) lines.push(`• اللون: ${colorName}`);
       if (storage) lines.push(`• المساحة: ${storage}`);
-      lines.push(`• الحالة: ${condParts.join(" · ")}`);
+      if (condParts.length) {
+        lines.push(`• الحالة: ${condParts.join(" · ")}`);
+      }
       lines.push(
         it.qty > 1
           ? `• الكمية: ${it.qty} (${money(unitPrice)} للقطعة) — السعر: ${money(lineTotal)} (${taxLabel})`

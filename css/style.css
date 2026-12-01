@@ -61,11 +61,15 @@
 }
 
 html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--nav-height) + 12px);
 }
 
 body {
+  text-size-adjust: 100%;
   font-family: "Montserrat", system-ui, Arial, sans-serif;
   background: var(--bg);
   color: var(--text);
@@ -1186,6 +1190,10 @@ body.loading {
   white-space: nowrap;
   align-self: center;
 }
+.card-foot .card-price-wrap {
+  min-width: 0;
+  flex: 1 1 auto;
+}
 .card .price {
   font-size: 1.2rem;
 }
@@ -1214,6 +1222,12 @@ body.loading {
   }
   .grid.layout-slides .card {
     flex-basis: 285px;
+  }
+  .grid.layout-slides .card-body {
+    padding: 1.1rem 1rem 1.2rem;
+  }
+  .grid.layout-slides .card-foot {
+    gap: 0.5rem;
   }
   .feat-card {
     grid-template-columns: 1fr;
