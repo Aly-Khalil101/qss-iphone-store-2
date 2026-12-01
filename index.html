@@ -435,6 +435,19 @@
         </div>
       </section>
 
+      <section
+        id="store-load-error"
+        class="store-load-error container"
+        role="alert"
+        hidden
+      >
+        <h2>Could not load the store</h2>
+        <p>Please check your connection and try again.</p>
+        <button id="store-load-retry" class="btn-pill" type="button">
+          Retry
+        </button>
+      </section>
+
       <section id="featured" class="featured container"></section>
 
       <section id="products" class="shop container">
@@ -565,8 +578,9 @@
 
     <script src="js/products.js"></script>
     <script src="js/art.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
     <script src="js/data.js"></script>
+    <script src="js/format-helpers.js"></script>
     <script src="js/shop.js"></script>
     <script src="js/main.js"></script>
   </body>

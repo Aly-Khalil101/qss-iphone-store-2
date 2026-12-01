@@ -34,60 +34,24 @@
   const WHATSAPP_NUMBER = "201558655244"; // ←  رقم واتساب المتجر هنا (مثال: 201012345678)
 
   /* ---------- استخراج الألوان وحالة الضريبة المحفوظة من Supabase ---------- */
-  function parseRawColorObj(p) {
-    let rawColorObj = p?.color;
-    if (typeof rawColorObj === "string") {
-      try {
-        rawColorObj = JSON.parse(rawColorObj);
-      } catch (e) {
-        rawColorObj = null;
-      }
-    }
-    return rawColorObj;
-  }
-
   function extractRawColors(p) {
-    const rawColorObj = parseRawColorObj(p);
-    if (Array.isArray(p?.colors) && p.colors.length) {
-      return p.colors;
-    }
-    if (Array.isArray(rawColorObj?.variants) && rawColorObj.variants.length) {
-      return rawColorObj.variants;
-    }
-    if (rawColorObj && rawColorObj.name) {
-      return [rawColorObj];
-    }
-    return [{ name: "Silver", hex: "#e3e4e6" }];
+    return QSSFormat.extractRawColors(p);
   }
 
   function extractTaxIncluded(p) {
-    if (typeof p?.taxIncluded === "boolean") return p.taxIncluded;
-    const rawColorObj = parseRawColorObj(p);
-    return Boolean(rawColorObj?.taxIncluded);
+    return QSSFormat.extractTaxIncluded(p);
   }
 
   /* ---------- تحليل المساحات وأسعارها ---------- */
   function parseStorages(rawStorage, fallbackPrice, fallbackOldPrice) {
-    return String(rawStorage || "")
-      .split(",")
-      .map((token) => token.trim())
-      .filter(Boolean)
-      .map((token) => {
-        const [rawSize, rawPr, rawOld] = token.split("|");
-        const label = esc(fmtStorage(rawSize.trim()));
-        const hasCustomPrice = rawPr !== undefined && rawPr.trim() !== "";
-        const price = hasCustomPrice ? Number(rawPr) || 0 : fallbackPrice;
-        const parsedOld =
-          rawOld !== undefined && rawOld.trim() !== "" ? Number(rawOld) : null;
-        const oldPrice = hasCustomPrice
-          ? parsedOld && parsedOld > price
-            ? parsedOld
-            : null
-          : fallbackOldPrice && fallbackOldPrice > price
-            ? fallbackOldPrice
-            : null;
-        return { label, price, oldPrice };
-      });
+    return QSSFormat.parseStoreStorages(
+      rawStorage,
+      fallbackPrice,
+      fallbackOldPrice,
+    ).map((storage) => ({
+      ...storage,
+      label: esc(storage.label),
+    }));
   }
 
   /* ---------- سحب صور أي لون من مكتبة الموديلات بدقة ---------- */
@@ -254,8 +218,48 @@
 
   let cart = [];
   try {
-    cart = JSON.parse(localStorage.getItem("qss-cart")) || [];
-  } catch (e) {}
+    const savedCart = localStorage.getItem("qss-cart");
+    if (savedCart !== null) {
+      const parsedCart = JSON.parse(savedCart);
+      if (!Array.isArray(parsedCart)) {
+        console.warn("Invalid qss-cart value: expected an array. Resetting cart.");
+        cart = [];
+        localStorage.removeItem("qss-cart");
+      } else {
+        cart = parsedCart.filter((item) => {
+          if (
+            !item ||
+            typeof item !== "object" ||
+            item.id == null ||
+            String(item.id).trim() === ""
+          )
+            return false;
+          const qty = Number(item.qty);
+          if (!Number.isInteger(qty) || qty <= 0) return false;
+          if (item.price !== undefined && item.price !== null) {
+            const price =
+              typeof item.price === "number"
+                ? item.price
+                : typeof item.price === "string" && item.price.trim() !== ""
+                  ? Number(item.price)
+                  : NaN;
+            if (!Number.isFinite(price)) return false;
+          }
+          return true;
+        });
+        cart = cart.map((item) => ({ ...item, qty: Number(item.qty) }));
+        if (cart.length !== parsedCart.length) {
+          console.warn("Removed malformed entries from qss-cart.");
+        }
+      }
+    }
+  } catch (e) {
+    console.warn("Could not parse qss-cart. Resetting cart.", e);
+    cart = [];
+    try {
+      localStorage.removeItem("qss-cart");
+    } catch (removeError) {}
+  }
   const saveCart = () => {
     try {
       localStorage.setItem("qss-cart", JSON.stringify(cart));
@@ -1189,8 +1193,13 @@
         store.getModelMedia(),
       ]);
     } catch (e) {
-      console.error(e);
+      console.error("Could not load storefront data.", e);
+      const errorState = $("#store-load-error");
+      if (errorState) errorState.hidden = false;
+      return;
     }
+    const errorState = $("#store-load-error");
+    if (errorState) errorState.hidden = true;
     MODEL_MEDIA = media || {};
     const labels = Object.fromEntries(cats.map((c) => [c.id, c.label]));
     PRODUCTS = prods.map((p) => normalize(p, labels, MODEL_MEDIA));
@@ -1229,5 +1238,10 @@
     setTimeout(tick, 4000);
   }
   startLiveCounter();
+  $("#store-load-retry")?.addEventListener("click", () => {
+    const errorState = $("#store-load-error");
+    if (errorState) errorState.hidden = true;
+    init();
+  });
   init();
 })();

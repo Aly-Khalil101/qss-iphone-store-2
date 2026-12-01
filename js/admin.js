@@ -41,80 +41,25 @@ const fmtStorage = (s) =>
     .toUpperCase();
 
 /* ---------- استخراج الألوان وحالة الضريبة المحفوظة للمنتج ---------- */
-function parseRawColorObj(p) {
-  let rawColorObj = p?.color;
-  if (typeof rawColorObj === "string") {
-    try {
-      rawColorObj = JSON.parse(rawColorObj);
-    } catch (e) {
-      rawColorObj = null;
-    }
-  }
-  return rawColorObj;
-}
-
 function extractProductColors(p) {
-  const rawColorObj = parseRawColorObj(p);
-  if (Array.isArray(p?.colors) && p.colors.length) {
-    return p.colors.map((c) => ({
-      name: c.name,
-      hex: c.hex || "#e3e4e6",
-    }));
-  }
-  if (Array.isArray(rawColorObj?.variants) && rawColorObj.variants.length) {
-    return rawColorObj.variants.map((c) => ({
-      name: c.name,
-      hex: c.hex || "#e3e4e6",
-    }));
-  }
-  if (rawColorObj && rawColorObj.name) {
-    return [{ name: rawColorObj.name, hex: rawColorObj.hex || "#e3e4e6" }];
-  }
-  return [{ name: "Silver", hex: "#e3e4e6" }];
+  return QSSFormat.extractProductColors(p);
 }
 
 function extractTaxIncluded(p) {
-  if (typeof p?.taxIncluded === "boolean") return p.taxIncluded;
-  const rawColorObj = parseRawColorObj(p);
-  return Boolean(rawColorObj?.taxIncluded);
+  return QSSFormat.extractTaxIncluded(p);
 }
 
 /* ---------- تحليل وتجميع المساحات وأسعارها ---------- */
 function parseStorageList(rawStr, fallbackPrice = "", fallbackOldPrice = "") {
-  return String(rawStr || "")
-    .split(",")
-    .map((t) => t.trim())
-    .filter(Boolean)
-    .map((token) => {
-      const [rawId, rawPr, rawOld] = token.split("|");
-      const id = rawId.trim().replace(/\s+/g, "").toUpperCase();
-      const price =
-        rawPr !== undefined && rawPr.trim() !== ""
-          ? rawPr.trim()
-          : fallbackPrice !== null && fallbackPrice !== undefined
-            ? String(fallbackPrice)
-            : "";
-      const oldPrice =
-        rawOld !== undefined && rawOld.trim() !== ""
-          ? rawOld.trim()
-          : rawPr === undefined && fallbackOldPrice
-            ? String(fallbackOldPrice)
-            : "";
-      return { id, price, oldPrice };
-    });
+  return QSSFormat.parseAdminStorageList(
+    rawStr,
+    fallbackPrice,
+    fallbackOldPrice,
+  );
 }
 
 function serializeStorageList(list) {
-  return list
-    .map((st) => {
-      const pr = Number(st.price);
-      const op =
-        st.oldPrice !== "" && st.oldPrice != null && Number(st.oldPrice) > pr
-          ? Number(st.oldPrice)
-          : "";
-      return op !== "" ? `${st.id}|${pr}|${op}` : `${st.id}|${pr}`;
-    })
-    .join(", ");
+  return QSSFormat.serializeAdminStorageList(list);
 }
 
 /* ---------- الحالة والصلاحيات ---------- */
@@ -243,9 +188,11 @@ $("#login-form").addEventListener("submit", async (e) => {
 $("#logout").addEventListener("click", async () => {
   try {
     await store.logout();
-  } catch (e) {}
-  user = null;
-  showLogin();
+    user = null;
+    showLogin();
+  } catch (ex) {
+    toast(ex.message || "Sign out failed", true);
+  }
 });
 
 async function refresh() {
@@ -1176,9 +1123,14 @@ document.addEventListener("keydown", (e) => {
    ========================================================= */
 const OUT = 1000;
 const FILL = 0.94;
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 function loadImage(file) {
   return new Promise((resolve, reject) => {
+    if (file.size > MAX_IMAGE_SIZE)
+      return reject(
+        new Error("Image is too large. Please choose a file smaller than 5 MB."),
+      );
     if (!file.type.startsWith("image/"))
       return reject(new Error("Please choose an image file."));
     const img = new Image();

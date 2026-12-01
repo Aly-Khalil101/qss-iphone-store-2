@@ -79,6 +79,27 @@ body.loading {
   overflow: hidden;
 }
 
+.store-load-error {
+  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+}
+
+.store-load-error h2 {
+  margin-bottom: 0.35rem;
+  color: var(--text);
+  font-size: 1.2rem;
+}
+
+.store-load-error p {
+  margin-bottom: 0.9rem;
+  color: var(--muted);
+}
+
 /* =========================================
 1. Navbar, Logo Slot, Active Links & Search
    ========================================= */
@@ -1398,15 +1419,6 @@ body.loading {
 .pm-stage .art {
   height: 78%;
 }
-.pm-stage .art.real-view {
-  width: 92%;
-  height: 92%;
-  filter: none;
-}
-.pm-stage .art.real-view img {
-  border-radius: 14px;
-  object-fit: contain;
-}
 .pm-thumbs {
   display: flex;
   gap: 0.55rem;
@@ -1441,11 +1453,6 @@ body.loading {
 .pm-thumb.active {
   border-color: var(--accent-text);
   transform: translateY(-2px);
-}
-.pm-real-note {
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--accent-text);
 }
 .pm-info {
   display: grid;

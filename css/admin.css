@@ -44,13 +44,6 @@ code {
   font-size: 0.85em;
 }
 
-.demo-banner {
-  background: #3a2a05;
-  color: #ffd48a;
-  font-size: 0.78rem;
-  text-align: center;
-  padding: 0.5rem 1rem;
-}
 
 /* ===== Buttons & inputs ===== */
 .btn {
@@ -175,13 +168,6 @@ textarea {
 }
 .login-card .brand {
   font-size: 1.6rem;
-}
-.hint {
-  font-size: 0.78rem;
-  color: var(--muted);
-  line-height: 1.8;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--line);
 }
 
 /* ===== Topbar ===== */
@@ -380,9 +366,6 @@ td small {
   color: #ffd166;
 }
 
-.danger-zone {
-  margin-top: 2rem;
-}
 
 /* ===== Models & Colors Library Grid ===== */
 .models-grid {
