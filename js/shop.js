@@ -370,10 +370,7 @@
       : `All (${catItems.length})`;
 
     const sortedModels = [...counts.entries()].sort((a, b) =>
-      a[0].localeCompare(b[0], undefined, {
-        numeric: true,
-        sensitivity: "base",
-      }),
+      QSSFormat.compareModelNames(a[0], b[0]),
     );
 
     if (counts.size <= 2) {
@@ -562,6 +559,13 @@
           if (subModel !== "all" && p.model !== subModel) return false;
           return true;
         });
+
+    if (sortBy === "default") {
+      return QSSFormat.rankDefaultCatalog(
+        list,
+        category === "all" && !query.trim(),
+      );
+    }
 
     return [...list].sort((a, b) => {
       if (a.isSold !== b.isSold) return Number(a.isSold) - Number(b.isSold);

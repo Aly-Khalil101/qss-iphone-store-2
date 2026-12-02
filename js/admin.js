@@ -68,6 +68,7 @@ let products = [];
 let cats = [];
 let modelMedia = {};
 let filterCat = "all";
+let adminSubGen = "all";
 let editingId = null;
 let typeTouched = false;
 const form = {
@@ -319,17 +320,78 @@ function renderFilter() {
   ];
   renderChips($("#filter-pills"), opts, filterCat, (v) => {
     filterCat = v || "all";
+    adminSubGen = "all";
     renderFilter();
     renderProducts();
   });
+
+  const generationFilter = $("#admin-generation-filter");
+  if (filterCat === "all") {
+    adminSubGen = "all";
+    generationFilter.hidden = true;
+    generationFilter.innerHTML = "";
+    return;
+  }
+
+  const categoryProducts = products.filter((p) => p.cat === filterCat);
+  const groups = new Map();
+  categoryProducts.forEach((product) => {
+    const group = QSSFormat.getProductGenerationGroup(product);
+    if (!group) return;
+    const existing = groups.get(group.key);
+    if (existing) existing.count += 1;
+    else groups.set(group.key, { ...group, count: 1 });
+  });
+
+  if (!groups.size) {
+    adminSubGen = "all";
+    generationFilter.hidden = true;
+    generationFilter.innerHTML = "";
+    return;
+  }
+
+  if (!groups.has(adminSubGen)) adminSubGen = "all";
+  const category = catLabel(filterCat);
+  const pluralCategory =
+    category === "Watch"
+      ? "Watches"
+      : category.endsWith("s")
+        ? category
+        : `${category}s`;
+  const sortedGroups = [...groups.values()].sort(
+    (a, b) =>
+      b.gen - a.gen || QSSFormat.compareModelNames(a.label, b.label),
+  );
+  generationFilter.innerHTML =
+    `<select id="admin-sub-generation" aria-label="Filter by model generation">` +
+    `<option value="all"${adminSubGen === "all" ? " selected" : ""}>All ${esc(pluralCategory)} (${categoryProducts.length})</option>` +
+    sortedGroups
+      .map(
+        (group) =>
+          `<option value="${esc(group.key)}"${adminSubGen === group.key ? " selected" : ""}>${esc(group.label)} (${group.count})</option>`,
+      )
+      .join("") +
+    `</select>`;
+  generationFilter.hidden = false;
 }
+
+$("#admin-generation-filter").addEventListener("change", (e) => {
+  if (e.target.id !== "admin-sub-generation") return;
+  adminSubGen = e.target.value || "all";
+  renderProducts();
+});
 
 function renderProducts() {
   const q = $("#search").value.trim().toLowerCase();
   const list = products.filter((p) => {
     const pColors = extractProductColors(p);
+    const generation =
+      adminSubGen === "all"
+        ? null
+        : QSSFormat.getProductGenerationGroup(p);
     return (
       (filterCat === "all" || p.cat === filterCat) &&
+      (adminSubGen === "all" || generation?.key === adminSubGen) &&
       (!q ||
         [
           p.name,
@@ -343,7 +405,7 @@ function renderProducts() {
           .toLowerCase()
           .includes(q))
     );
-  });
+  }).sort(QSSFormat.compareProductsByModelRank);
   $("#products-body").innerHTML = list
     .map((p) => {
       const pColors = extractProductColors(p);
