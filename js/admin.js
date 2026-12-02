@@ -80,10 +80,14 @@ const form = {
   storages: [],
 };
 
+const hasAdminPermissions = () =>
+  user?.role === "admin" || user?.role === "owner";
+const canDeleteProducts = () =>
+  ["admin", "owner", "editor"].includes(user?.role);
 const can = {
-  delete: () => user?.role === "admin",
-  categories: () => user?.role === "admin",
-  media: () => user?.role === "admin",
+  delete: canDeleteProducts,
+  categories: hasAdminPermissions,
+  media: hasAdminPermissions,
 };
 
 /* ---------- Toast ---------- */

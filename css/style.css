@@ -712,12 +712,13 @@ body.loading {
   letter-spacing: -0.035em;
 }
 .hero h1 em {
+  display: inline-block;
   font-style: italic;
   background: var(--h-grad);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  padding-right: 0.1em;
+  padding-right: 0.16em;
 }
 .hero .lead {
   margin-top: 1rem;
