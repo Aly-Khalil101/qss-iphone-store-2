@@ -451,7 +451,14 @@
     }
     selectedState.set(String(p.id), selection);
     modalOpenedFromProductUrl = true;
-    openProductModal(p.id);
+    const cleanUrl = window.location.pathname + window.location.hash;
+    window.history.replaceState({ qssPage: 1 }, "", cleanUrl);
+    window.history.pushState(
+      { qssPage: 1, qssOverlay: "product" },
+      "",
+      cleanUrl,
+    );
+    openProductModal(p.id, true);
   }
 
   let cart = [];
@@ -1000,7 +1007,7 @@
   }
 
   /* ---------- نافذة تفاصيل الجهاز (Product Details Modal) ---------- */
-  function openProductModal(id) {
+  function openProductModal(id, historyAlreadyPushed = false) {
     const p = byId(id);
     if (!p) return;
     const modal = $("#product-modal");
@@ -1136,7 +1143,7 @@
     modal.classList.remove("is-closing");
     modal.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
-    if (!wasOpen) {
+    if (!wasOpen && !historyAlreadyPushed) {
       pushOverlayHistory("product");
       requestAnimationFrame(() => {
         if (!modal.hidden && openModalId === String(p.id)) {
