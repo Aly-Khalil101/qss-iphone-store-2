@@ -323,6 +323,21 @@
   }
   let openModalId = null;
   let modalViewerTimer = null;
+  let overlayHistoryBackPending = false;
+
+  function pushOverlayHistory(overlayName) {
+    const state =
+      window.history.state && typeof window.history.state === "object"
+        ? window.history.state
+        : {};
+    window.history.pushState({ ...state, qssOverlay: overlayName }, "");
+  }
+
+  function returnFromOverlayHistory(overlayName) {
+    if (window.history.state?.qssOverlay !== overlayName) return;
+    overlayHistoryBackPending = true;
+    window.history.back();
+  }
 
   let cart = [];
   try {
@@ -874,6 +889,7 @@
   function openProductModal(id) {
     const p = byId(id);
     if (!p) return;
+    const wasOpen = !$("#product-modal").hidden;
     openModalId = String(p.id);
     const out = p.isSold;
     const sel = getSelection(p);
@@ -962,6 +978,7 @@
 
     $("#product-modal").hidden = false;
     document.body.style.overflow = "hidden";
+    if (!wasOpen) pushOverlayHistory("product");
 
     clearTimeout(modalViewerTimer);
     if (!out) {
@@ -988,12 +1005,13 @@
     }
   }
 
-  function closeProductModal() {
+  function closeProductModal(fromPopstate = false) {
     if ($("#product-modal").hidden) return;
     clearTimeout(modalViewerTimer);
     $("#product-modal").hidden = true;
     openModalId = null;
     document.body.style.overflow = "";
+    if (!fromPopstate) returnFromOverlayHistory("product");
   }
 
   $("#pm-close")?.addEventListener("click", closeProductModal);
@@ -1189,20 +1207,41 @@
     $("#checkout").style.opacity = q === 0 ? 0.45 : 1;
   }
 
-  function openCart(open) {
+  function openCart(open, fromPopstate = false) {
+    const wasOpen = cartEl.classList.contains("open");
+    if (wasOpen === open) return;
     cartEl.classList.toggle("open", open);
     overlay.classList.toggle("show", open);
     cartEl.setAttribute("aria-hidden", String(!open));
+    if (open) {
+      pushOverlayHistory("cart");
+    } else if (!fromPopstate) {
+      returnFromOverlayHistory("cart");
+    }
   }
 
   $("#cart-btn").addEventListener("click", () => openCart(true));
   $("#cart-close").addEventListener("click", () => openCart(false));
   overlay.addEventListener("click", () => openCart(false));
+  window.addEventListener("popstate", () => {
+    if (overlayHistoryBackPending) {
+      overlayHistoryBackPending = false;
+      return;
+    }
+    if (!$("#product-modal").hidden) {
+      closeProductModal(true);
+    } else if (cartEl.classList.contains("open")) {
+      openCart(false, true);
+    }
+  });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       closeActionMenu();
-      closeProductModal();
-      openCart(false);
+      if (!$("#product-modal").hidden) {
+        closeProductModal();
+      } else {
+        openCart(false);
+      }
     }
   });
 
