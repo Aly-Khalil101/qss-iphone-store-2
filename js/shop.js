@@ -262,8 +262,17 @@
   } catch (e) {}
   const selectedState = new Map();
 
+  function replacePageHistory(page) {
+    const state =
+      window.history.state && typeof window.history.state === "object"
+        ? window.history.state
+        : {};
+    window.history.replaceState({ ...state, qssPage: page }, "");
+  }
+
   function resetPage() {
     currentPage = 1;
+    replacePageHistory(currentPage);
   }
 
   function getSelection(p) {
@@ -330,7 +339,10 @@
       window.history.state && typeof window.history.state === "object"
         ? window.history.state
         : {};
-    window.history.pushState({ ...state, qssOverlay: overlayName }, "");
+    window.history.pushState(
+      { ...state, qssPage: currentPage, qssOverlay: overlayName },
+      "",
+    );
   }
 
   function returnFromOverlayHistory(overlayName) {
@@ -824,13 +836,12 @@
       return;
     if (nextPage === currentPage) return;
     currentPage = nextPage;
+    window.history.pushState({ qssPage: nextPage }, "");
     const grid = $("#grid");
     if (grid) grid.scrollLeft = 0;
     renderGrid();
     const productsSection = $("#products");
-    if (productsSection && productsSection.getBoundingClientRect().top < 0) {
-      productsSection.scrollIntoView({ behavior: "smooth" });
-    }
+    productsSection?.scrollIntoView({ behavior: "smooth" });
   });
 
   /* ---------- المنتج المميز ---------- */
@@ -1223,7 +1234,7 @@
   $("#cart-btn").addEventListener("click", () => openCart(true));
   $("#cart-close").addEventListener("click", () => openCart(false));
   overlay.addEventListener("click", () => openCart(false));
-  window.addEventListener("popstate", () => {
+  window.addEventListener("popstate", (event) => {
     if (overlayHistoryBackPending) {
       overlayHistoryBackPending = false;
       return;
@@ -1232,6 +1243,15 @@
       closeProductModal(true);
     } else if (cartEl.classList.contains("open")) {
       openCart(false, true);
+    } else {
+      const targetPage = Number(event.state?.qssPage) || 1;
+      if (targetPage !== currentPage) {
+        currentPage = targetPage;
+        const grid = $("#grid");
+        if (grid) grid.scrollLeft = 0;
+        renderGrid();
+        $("#products")?.scrollIntoView({ behavior: "smooth" });
+      }
     }
   });
   document.addEventListener("keydown", (e) => {
