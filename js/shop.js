@@ -333,7 +333,10 @@
   let openModalId = null;
   let modalViewerTimer = null;
   let modalCloseTimer = null;
+  let shareCopiedTimer = null;
   let overlayHistoryBackPending = false;
+  let modalOpenedFromProductUrl = false;
+  let stripProductParamsAfterOverlayBack = false;
 
   function pushOverlayHistory(overlayName) {
     const state =
@@ -350,6 +353,105 @@
     if (window.history.state?.qssOverlay !== overlayName) return;
     overlayHistoryBackPending = true;
     window.history.back();
+  }
+
+  function stripProductQueryParams() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("product");
+    url.searchParams.delete("color");
+    url.searchParams.delete("storage");
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${url.pathname}${url.search}${url.hash}`,
+    );
+  }
+
+  function buildProductShare(p) {
+    const selection = getSelection(p);
+    const url = new URL(window.location.href);
+    url.search = "";
+    url.hash = "";
+    url.searchParams.set("product", String(p.id));
+    if (selection.color?.name) {
+      url.searchParams.set("color", selection.color.name);
+    }
+    if (selection.storage) {
+      url.searchParams.set("storage", selection.storage);
+    }
+    const productName = p.name.replace(/&amp;/g, "&");
+    const details = [];
+    if (selection.color?.name) {
+      details.push(`${t("share.color")}: ${selection.color.name}`);
+    }
+    if (selection.storage) {
+      details.push(`${t("share.storage")}: ${selection.storage}`);
+    }
+    details.push(`${t("share.price")}: ${money(selection.price)}`);
+    return {
+      title: productName,
+      text: [productName, ...details].join("\n"),
+      url: url.toString(),
+    };
+  }
+
+  function closeSharePopover() {
+    const menu = $("#pm-share-menu");
+    if (!menu) return;
+    menu.hidden = true;
+    $("#pm-share-toggle")?.setAttribute("aria-expanded", "false");
+    clearTimeout(shareCopiedTimer);
+    const label = $("#pm-share-copy-label");
+    if (label) label.textContent = t("share.copyLink");
+  }
+
+  async function copyShareUrl(url) {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        return;
+      }
+    } catch (error) {
+      // Continue with the legacy copy method when clipboard access is unavailable.
+    }
+    const input = document.createElement("textarea");
+    input.value = url;
+    input.setAttribute("readonly", "");
+    input.style.position = "fixed";
+    input.style.opacity = "0";
+    document.body.appendChild(input);
+    input.select();
+    const copied = document.execCommand("copy");
+    input.remove();
+    if (!copied) throw new Error("Clipboard copy command was rejected.");
+  }
+
+  function openProductFromQuery() {
+    const params = new URLSearchParams(window.location.search);
+    const productId = params.get("product");
+    const p = productId ? byId(productId) : null;
+    if (!p) return;
+
+    const selection = getSelection(p);
+    const colorName = params.get("color");
+    if (colorName) {
+      const colorIdx = p.colors.findIndex(
+        (color) => color.name.toLowerCase() === colorName.trim().toLowerCase(),
+      );
+      if (colorIdx >= 0) selection.colorIdx = colorIdx;
+    }
+    const storage = params.get("storage");
+    if (storage) {
+      const normalizedStorage = storage.replace(/\s+/g, "").toLowerCase();
+      const storageIdx = p.storages.findIndex(
+        (item) =>
+          item.label.replace(/\s+/g, "").toLowerCase() === normalizedStorage,
+      );
+      if (storageIdx >= 0) selection.storageIdx = storageIdx;
+    }
+    selectedState.set(String(p.id), selection);
+    modalOpenedFromProductUrl = true;
+    openProductModal(p.id);
   }
 
   let cart = [];
@@ -982,9 +1084,49 @@
             <small class="pm-lbl">${esc(t("product.price"))}</small>
             <div id="pm-price-wrap">${priceHTML(sel)}</div>
           </div>
-          <button class="btn-pill add" data-id="${p.id}" ${out ? "disabled" : ""}>
-            ${esc(t(out ? "product.soldOut" : "product.addToCart"))}
-          </button>
+          <div class="pm-foot-actions">
+            <div class="pm-share-control">
+              <button
+                id="pm-share-toggle"
+                class="btn-pill btn-ghost pm-share-button"
+                type="button"
+                aria-expanded="false"
+                aria-controls="pm-share-menu"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="6" cy="12" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.4" />
+                </svg>
+                <span>${esc(t("share.button"))}</span>
+              </button>
+              <div id="pm-share-menu" class="pm-share-menu" role="group" hidden>
+                <a
+                  class="pm-share-item"
+                  href="#"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-share-action="whatsapp"
+                >
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2.25a9.75 9.75 0 0 0-8.43 14.64L2.25 21.75l5.02-1.32A9.75 9.75 0 1 0 12 2.25Zm0 1.5a8.25 8.25 0 1 1-4.19 15.36l-.25-.15-3.3.87.88-3.21-.16-.26A8.25 8.25 0 0 1 12 3.75Zm-3.8 3.6c-.2 0-.47.07-.72.34s-.94.92-.94 2.24.96 2.6 1.1 2.78c.14.18 1.89 2.88 4.58 4.03.64.28 1.14.44 1.53.57.64.2 1.22.17 1.68.1.51-.08 1.57-.64 1.79-1.27.22-.62.22-1.16.15-1.27-.06-.11-.25-.18-.52-.31s-1.57-.77-1.81-.85c-.24-.09-.42-.13-.59.13-.18.26-.68.84-.83 1.02-.15.17-.31.2-.57.07-.26-.13-1.1-.41-2.1-1.3-.78-.69-1.3-1.55-1.46-1.82-.15-.26-.02-.4.11-.53.12-.12.26-.31.39-.46.13-.16.17-.27.26-.45.09-.17.04-.33-.02-.46-.07-.13-.59-1.42-.81-1.94-.19-.5-.4-.5-.6-.51Z" />
+                  </svg>
+                  <span>${esc(t("share.whatsapp"))}</span>
+                </a>
+                <button class="pm-share-item" type="button" data-share-action="copy">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="8" y="8" width="12" height="13" rx="2" />
+                    <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+                  </svg>
+                  <span id="pm-share-copy-label" aria-live="polite">${esc(t("share.copyLink"))}</span>
+                </button>
+              </div>
+            </div>
+            <button class="btn-pill add" data-id="${p.id}" ${out ? "disabled" : ""}>
+              ${esc(t(out ? "product.soldOut" : "product.addToCart"))}
+            </button>
+          </div>
         </div>
       </div>
     `;
@@ -1032,10 +1174,17 @@
     const modal = $("#product-modal");
     if (modal.hidden || modal.classList.contains("is-closing")) return;
     clearTimeout(modalViewerTimer);
+    closeSharePopover();
     modal.classList.remove("is-open");
     modal.classList.add("is-closing");
     modal.setAttribute("aria-hidden", "true");
     openModalId = null;
+    if (modalOpenedFromProductUrl) {
+      stripProductQueryParams();
+      modalOpenedFromProductUrl = false;
+      stripProductParamsAfterOverlayBack =
+        !fromPopstate && window.history.state?.qssOverlay === "product";
+    }
     modalCloseTimer = setTimeout(
       () => {
         if (!modal.classList.contains("is-closing")) return;
@@ -1048,7 +1197,7 @@
     if (!fromPopstate) returnFromOverlayHistory("product");
   }
 
-  $("#pm-close")?.addEventListener("click", closeProductModal);
+  $("#pm-close")?.addEventListener("click", () => closeProductModal());
   $("#product-modal")?.addEventListener("mousedown", (e) => {
     if (e.target === $("#product-modal")) closeProductModal();
   });
@@ -1064,6 +1213,84 @@
     const artBox = $("#pm-art");
     artBox.className = "art has-photo";
     artBox.innerHTML = `<img src="${thumb.dataset.src}" alt="${p.name}" />`;
+  });
+
+  $("#pm-body")?.addEventListener("click", async (event) => {
+    const toggle = event.target.closest("#pm-share-toggle");
+    if (toggle && openModalId) {
+      const p = byId(openModalId);
+      if (!p) return;
+      const share = buildProductShare(p);
+      if (typeof navigator.share === "function") {
+        try {
+          await navigator.share({
+            title: share.title,
+            text: share.text,
+            url: share.url,
+          });
+        } catch (error) {
+          if (error?.name !== "AbortError") toast(t("share.failed"));
+        }
+        return;
+      }
+
+      const menu = $("#pm-share-menu");
+      if (!menu) return;
+      if (menu.hidden) {
+        menu.hidden = false;
+        toggle.setAttribute("aria-expanded", "true");
+        const whatsAppLink = $('[data-share-action="whatsapp"]', menu);
+        if (whatsAppLink) {
+          whatsAppLink.href = `https://wa.me/?text=${encodeURIComponent(
+            `${share.text}\n${share.url}`,
+          )}`;
+        }
+      } else {
+        closeSharePopover();
+      }
+      return;
+    }
+
+    const action = event.target.closest("[data-share-action]");
+    if (!action || !openModalId) return;
+    const p = byId(openModalId);
+    if (!p) return;
+    const share = buildProductShare(p);
+    if (action.dataset.shareAction === "whatsapp") {
+      action.href = `https://wa.me/?text=${encodeURIComponent(
+        `${share.text}\n${share.url}`,
+      )}`;
+      closeSharePopover();
+      return;
+    }
+    if (action.dataset.shareAction === "copy") {
+      event.preventDefault();
+      const label = $("#pm-share-copy-label");
+      try {
+        await copyShareUrl(share.url);
+        if (label) {
+          label.textContent = t("share.copied");
+          clearTimeout(shareCopiedTimer);
+          shareCopiedTimer = setTimeout(() => {
+            if (label.isConnected) label.textContent = t("share.copyLink");
+          }, 1600);
+        }
+      } catch (error) {
+        console.error("Could not copy the product link.", error);
+        toast(t("share.copyFailed"));
+      }
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    const menu = $("#pm-share-menu");
+    if (
+      menu &&
+      !menu.hidden &&
+      !event.target.closest(".pm-share-control")
+    ) {
+      closeSharePopover();
+    }
   });
 
   /* ---------- التفاعل مع اختيار اللون أو المساحة على الكارت أو المودال ---------- */
@@ -1260,6 +1487,10 @@
   window.addEventListener("popstate", (event) => {
     if (overlayHistoryBackPending) {
       overlayHistoryBackPending = false;
+      if (stripProductParamsAfterOverlayBack) {
+        stripProductQueryParams();
+        stripProductParamsAfterOverlayBack = false;
+      }
       return;
     }
     if (!$("#product-modal").hidden) {
@@ -1281,6 +1512,10 @@
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if ($("#pm-share-menu") && !$("#pm-share-menu").hidden) {
+        closeSharePopover();
+        return;
+      }
       closeActionMenu();
       if (!$("#product-modal").hidden) {
         closeProductModal();
@@ -1564,6 +1799,7 @@
     renderGrid();
     renderCart();
     observeReveal();
+    openProductFromQuery();
   }
 
   /* ---------- عداد المتصفحين المباشر (Live Shoppers: 150 - 350) ---------- */

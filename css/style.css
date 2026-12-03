@@ -1717,6 +1717,73 @@ body.loading {
   padding-top: 1rem;
   border-top: 1px solid var(--line);
 }
+.pm-foot-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.pm-share-control {
+  position: relative;
+}
+.pm-share-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.9rem;
+}
+.pm-share-button svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+}
+.pm-share-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.55rem);
+  z-index: 8;
+  display: grid;
+  min-width: max-content;
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-2);
+  box-shadow: 0 12px 32px rgba(2, 6, 16, 0.4);
+}
+.pm-share-menu[hidden] {
+  display: none;
+}
+.pm-share-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pm-share-item:hover,
+.pm-share-item:focus-visible {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  outline-color: var(--accent-text);
+}
+.pm-share-item svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+html[dir="rtl"] .pm-share-menu {
+  right: auto;
+  left: 0;
+}
 
 @media (max-width: 720px) {
   .pmodal {
@@ -1730,6 +1797,17 @@ body.loading {
   .pmodal-body {
     grid-template-columns: 1fr;
     gap: 1.1rem;
+  }
+}
+@media (max-width: 400px) {
+  .pm-foot {
+    gap: 0.5rem;
+  }
+  .pm-foot-actions {
+    gap: 0.35rem;
+  }
+  .pm-share-button {
+    padding-inline: 0.75rem;
   }
 }
 
