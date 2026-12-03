@@ -332,6 +332,7 @@
   }
   let openModalId = null;
   let modalViewerTimer = null;
+  let modalCloseTimer = null;
   let overlayHistoryBackPending = false;
 
   function pushOverlayHistory(overlayName) {
@@ -900,7 +901,8 @@
   function openProductModal(id) {
     const p = byId(id);
     if (!p) return;
-    const wasOpen = !$("#product-modal").hidden;
+    const modal = $("#product-modal");
+    const wasOpen = !modal.hidden;
     openModalId = String(p.id);
     const out = p.isSold;
     const sel = getSelection(p);
@@ -987,9 +989,19 @@
       </div>
     `;
 
-    $("#product-modal").hidden = false;
+    clearTimeout(modalCloseTimer);
+    modal.hidden = false;
+    modal.classList.remove("is-closing");
+    modal.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
-    if (!wasOpen) pushOverlayHistory("product");
+    if (!wasOpen) {
+      pushOverlayHistory("product");
+      requestAnimationFrame(() => {
+        if (!modal.hidden && openModalId === String(p.id)) {
+          modal.classList.add("is-open");
+        }
+      });
+    }
 
     clearTimeout(modalViewerTimer);
     if (!out) {
@@ -1017,11 +1029,22 @@
   }
 
   function closeProductModal(fromPopstate = false) {
-    if ($("#product-modal").hidden) return;
+    const modal = $("#product-modal");
+    if (modal.hidden || modal.classList.contains("is-closing")) return;
     clearTimeout(modalViewerTimer);
-    $("#product-modal").hidden = true;
+    modal.classList.remove("is-open");
+    modal.classList.add("is-closing");
+    modal.setAttribute("aria-hidden", "true");
     openModalId = null;
-    document.body.style.overflow = "";
+    modalCloseTimer = setTimeout(
+      () => {
+        if (!modal.classList.contains("is-closing")) return;
+        modal.hidden = true;
+        modal.classList.remove("is-closing");
+        document.body.style.overflow = "";
+      },
+      reduceMotionShop ? 0 : 200,
+    );
     if (!fromPopstate) returnFromOverlayHistory("product");
   }
 

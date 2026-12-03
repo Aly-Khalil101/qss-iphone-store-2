@@ -1516,15 +1516,41 @@ body.loading {
   display: grid;
   place-items: center;
   padding: 1rem;
+  visibility: hidden;
+  background: transparent;
+  overflow-y: auto;
+  transition: visibility 0.2s linear;
+}
+.pmodal::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
   background: rgba(2, 6, 16, 0.72);
   backdrop-filter: blur(6px);
-  overflow-y: auto;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.pmodal.is-open {
+  visibility: visible;
+}
+.pmodal.is-open::before {
+  opacity: 1;
+}
+.pmodal.is-closing {
+  visibility: hidden;
+  transition: visibility 0.18s linear;
+}
+.pmodal.is-closing::before {
+  opacity: 0;
+  transition: opacity 0.18s ease-in;
 }
 .pmodal[hidden] {
   display: none;
 }
 .pmodal-card {
   position: relative;
+  z-index: 1;
   width: min(860px, 100%);
   max-height: 90vh;
   overflow-y: auto;
@@ -1532,6 +1558,22 @@ body.loading {
   border: 1px solid var(--line);
   background: linear-gradient(160deg, var(--surface-2), var(--surface) 70%);
   box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  transform: translateY(14px) scale(0.97);
+  transition:
+    opacity 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pmodal.is-open .pmodal-card {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.pmodal.is-closing .pmodal-card {
+  opacity: 0;
+  transform: translateY(14px) scale(0.97);
+  transition:
+    opacity 0.18s ease-in,
+    transform 0.18s ease-in;
 }
 .pmodal-close {
   position: absolute;
@@ -2472,6 +2514,14 @@ a:active,
   .store-actions-plus,
   .store-action-pill,
   .store-action-pills {
+    transition-duration: 0.01ms;
+  }
+
+  .pmodal,
+  .pmodal::before,
+  .pmodal-card,
+  .pmodal.is-closing::before,
+  .pmodal.is-closing .pmodal-card {
     transition-duration: 0.01ms;
   }
 }
