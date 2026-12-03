@@ -1250,7 +1250,9 @@
         const grid = $("#grid");
         if (grid) grid.scrollLeft = 0;
         renderGrid();
-        $("#products")?.scrollIntoView({ behavior: "smooth" });
+        requestAnimationFrame(() => {
+          $("#products")?.scrollIntoView({ behavior: "smooth" });
+        });
       }
     }
   });
