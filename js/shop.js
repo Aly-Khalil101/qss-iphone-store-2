@@ -429,8 +429,13 @@
   function openProductFromQuery() {
     const params = new URLSearchParams(window.location.search);
     const productId = params.get("product");
-    const p = productId ? byId(productId) : null;
-    if (!p) return;
+    const p = productId
+      ? PRODUCTS.find((product) => String(product.id) === String(productId))
+      : null;
+    if (!p) {
+      if ($("#product-modal").hidden) document.body.style.overflow = "";
+      return;
+    }
 
     const selection = getSelection(p);
     const colorName = params.get("color");
@@ -1142,14 +1147,15 @@
     modal.hidden = false;
     modal.classList.remove("is-closing");
     modal.setAttribute("aria-hidden", "false");
-    document.body.style.overflow = "hidden";
+    if (!modal.classList.contains("is-open")) {
+      modal.getBoundingClientRect();
+      modal.classList.add("is-open");
+    }
+    if (modal.classList.contains("is-open")) {
+      document.body.style.overflow = "hidden";
+    }
     if (!wasOpen && !historyAlreadyPushed) {
       pushOverlayHistory("product");
-      requestAnimationFrame(() => {
-        if (!modal.hidden && openModalId === String(p.id)) {
-          modal.classList.add("is-open");
-        }
-      });
     }
 
     clearTimeout(modalViewerTimer);
@@ -1186,6 +1192,7 @@
     modal.classList.add("is-closing");
     modal.setAttribute("aria-hidden", "true");
     openModalId = null;
+    document.body.style.overflow = "";
     if (modalOpenedFromProductUrl) {
       stripProductQueryParams();
       modalOpenedFromProductUrl = false;
@@ -1197,7 +1204,6 @@
         if (!modal.classList.contains("is-closing")) return;
         modal.hidden = true;
         modal.classList.remove("is-closing");
-        document.body.style.overflow = "";
       },
       reduceMotionShop ? 0 : 200,
     );
