@@ -32,6 +32,80 @@
     "(prefers-reduced-motion: reduce)",
   ).matches;
   const WHATSAPP_NUMBER = "201558655244"; // ←  رقم واتساب المتجر هنا (مثال: 201012345678)
+  const t = (key, params) => window.QSSI18n.t(key, params);
+  let storeSettings = { whatsapp: WHATSAPP_NUMBER, ownerWhatsapp: "" };
+
+  function getCategoryLabel(id, fallback = "") {
+    const key = `category.${id}`;
+    const translated = t(key);
+    return translated === key ? fallback : translated;
+  }
+
+  function getAllCategoryLabel(categoryInfo, count) {
+    if (!categoryInfo) return t("category.all.other", { category: t("category.all"), count });
+    const key = `category.all.${categoryInfo.id}`;
+    const translated = t(key, { count });
+    return translated === key
+      ? t("category.all.other", {
+          category: getCategoryLabel(categoryInfo.id, categoryInfo.label),
+          count,
+        })
+      : translated;
+  }
+
+  const actionMenu = $("#store-actions");
+  const actionTrigger = $("#store-actions-trigger");
+  const ownerWhatsAppAction = $("#owner-whatsapp-action");
+
+  function closeActionMenu() {
+    if (!actionMenu || !actionTrigger) return;
+    actionMenu.classList.remove("open");
+    actionTrigger.setAttribute("aria-expanded", "false");
+    actionTrigger.setAttribute("aria-label", t("fab.open"));
+  }
+
+  function updateFloatingActions() {
+    const lang = window.QSSI18n.getLang();
+    const languageLabel = $("#language-action-label");
+    const complaintLabel = $("#owner-whatsapp-action-label");
+    if (languageLabel) {
+      languageLabel.textContent =
+        lang === "en" ? t("fab.languageArabic") : t("fab.languageEnglish");
+    }
+    if (complaintLabel) complaintLabel.textContent = t("fab.complaints");
+    if (ownerWhatsAppAction) {
+      ownerWhatsAppAction.setAttribute("aria-label", t("fab.complaintsAria"));
+      const phone = String(
+        storeSettings.ownerWhatsapp ||
+          storeSettings.whatsapp ||
+          WHATSAPP_NUMBER,
+      ).replace(/\D/g, "");
+      ownerWhatsAppAction.href = `https://wa.me/${phone}?text=${encodeURIComponent(t("fab.greeting"))}`;
+    }
+    if (actionTrigger && !actionMenu?.classList.contains("open")) {
+      actionTrigger.setAttribute("aria-label", t("fab.open"));
+    }
+  }
+
+  actionTrigger?.addEventListener("click", () => {
+    const open = !actionMenu.classList.contains("open");
+    actionMenu.classList.toggle("open", open);
+    actionTrigger.setAttribute("aria-expanded", String(open));
+    actionTrigger.setAttribute("aria-label", t(open ? "fab.close" : "fab.open"));
+  });
+  $("#language-action")?.addEventListener("click", () => {
+    window.QSSI18n.setLang(
+      window.QSSI18n.getLang() === "en" ? "ar" : "en",
+    );
+    closeActionMenu();
+  });
+  ownerWhatsAppAction?.addEventListener("click", closeActionMenu);
+  document.addEventListener("click", (event) => {
+    if (actionMenu?.classList.contains("open") && !actionMenu.contains(event.target)) {
+      closeActionMenu();
+    }
+  });
+  updateFloatingActions();
 
   /* ---------- استخراج الألوان وحالة الضريبة المحفوظة من Supabase ---------- */
   function extractRawColors(p) {
@@ -104,12 +178,19 @@
     const colors = rawColors.map((rc) => {
       const name = esc(rc?.name || "Default");
       const hex = /^#[0-9a-f]{3,8}$/i.test(rc?.hex || "") ? rc.hex : "#2a86d8";
-      const gallery = getColorGallery(p.model, rc?.name, p.image, mediaMap);
+      const gallery = getColorGallery(
+        p.model,
+        rc?.name,
+        rc?.image || p.image,
+        mediaMap,
+      );
       return {
         name,
         hex,
         gallery,
         image: gallery[0] || "",
+        price: rc?.price,
+        oldPrice: QSSFormat.getColorOldPrice(rc, null),
       };
     });
 
@@ -118,7 +199,7 @@
     const baseOldPrice =
       Number(p.oldPrice) > basePrice ? Number(p.oldPrice) : null;
     const storages = parseStorages(p.storage, basePrice, baseOldPrice);
-    const taxIncluded = extractTaxIncluded(p);
+    const taxIncluded = condition === "used" || extractTaxIncluded(p);
 
     const search = [
       p.name,
@@ -149,7 +230,7 @@
       tag: esc(p.tag),
       desc: esc(p.desc),
       model: esc(p.model),
-      catLabel: esc(catLabels[p.cat] || ""),
+      catLabel: catLabels[p.cat] || "",
       storages,
       storage: storages[0]?.label || "",
       specs: (p.specs || []).map(esc),
@@ -169,6 +250,7 @@
   let subModel = "all";
   let query = "";
   let sortBy = "default";
+  let storefrontReady = false;
   const PAGE_SIZE = 8;
   let currentPage = 1;
   let layoutMode = "slides";
@@ -185,8 +267,12 @@
   }
 
   function getSelection(p) {
-    const s = selectedState.get(String(p.id)) || { colorIdx: 0, storageIdx: 0 };
-    const colorIdx = s.colorIdx < p.colors.length ? s.colorIdx : 0;
+    const s = selectedState.get(String(p.id)) || {};
+    const defaultColorIdx = QSSFormat.getDefaultColorIndex(p.colors);
+    const colorIdx =
+      Number.isInteger(s.colorIdx) && s.colorIdx < p.colors.length
+        ? s.colorIdx
+        : defaultColorIdx;
     const storageIdx = s.storageIdx < p.storages.length ? s.storageIdx : 0;
     const stObj = p.storages[storageIdx] || null;
     return {
@@ -194,9 +280,16 @@
       storageIdx,
       color: p.colors[colorIdx] || p.color,
       storage: stObj ? stObj.label : "",
-      price: stObj ? stObj.price : p.price,
-      oldPrice: stObj ? stObj.oldPrice : p.oldPrice,
+      price:
+        p.storages.length > 1
+          ? stObj?.price ?? p.price
+          : QSSFormat.getColorPrice(p.colors[colorIdx], p.price),
+      oldPrice:
+        p.storages.length > 1
+          ? (stObj ? stObj.oldPrice : p.oldPrice)
+          : QSSFormat.getColorOldPrice(p.colors[colorIdx], p.oldPrice),
       taxIncluded: p.taxIncluded,
+      condition: p.condition,
     };
   }
 
@@ -224,7 +317,7 @@
     } else if (!existing) {
       const opt = document.createElement("option");
       opt.value = "battery-desc";
-      opt.textContent = "Battery: Highest";
+      opt.textContent = t("sort.battery");
       sel.appendChild(opt);
     }
   }
@@ -337,7 +430,7 @@
     const active = query ? null : category;
     $("#pills").innerHTML = CATEGORIES.map(
       (c) =>
-        `<button class="pill" role="tab" data-cat="${esc(c.id)}" aria-selected="${c.id === active}">${c.label}</button>`,
+        `<button class="pill" role="tab" data-cat="${esc(c.id)}" aria-selected="${c.id === active}">${esc(getCategoryLabel(c.id, c.label))}</button>`,
     ).join("");
     renderSubPills();
     syncSortOptions();
@@ -365,9 +458,7 @@
     }
 
     const catObj = CATEGORIES.find((c) => c.id === category);
-    const allLabel = catObj
-      ? `All ${catObj.label}s (${catItems.length})`
-      : `All (${catItems.length})`;
+    const allLabel = getAllCategoryLabel(catObj, catItems.length);
 
     const sortedModels = [...counts.entries()].sort((a, b) =>
       QSSFormat.compareModelNames(a[0], b[0]),
@@ -375,15 +466,15 @@
 
     if (counts.size <= 2) {
       box.innerHTML = [
-        `<button class="pill sub" role="tab" data-model="all" aria-selected="${subModel === "all"}">${allLabel}</button>`,
+        `<button class="pill sub" role="tab" data-model="all" aria-selected="${subModel === "all"}">${esc(allLabel)}</button>`,
         ...sortedModels.map(
           ([modelName, count]) =>
-            `<button class="pill sub" role="tab" data-model="${esc(modelName)}" aria-selected="${subModel === modelName}">${modelName} <small>(${count})</small></button>`,
+            `<button class="pill sub" role="tab" data-model="${esc(modelName)}" aria-selected="${subModel === modelName}">${esc(modelName)} <small>(${count})</small></button>`,
         ),
       ].join("");
     } else {
       box.innerHTML =
-        `<select id="sub-model-select" class="sub-model-select" aria-label="Filter by model">` +
+        `<select id="sub-model-select" class="sub-model-select" aria-label="${esc(t("shop.modelFilter"))}">` +
         `<option value="all"${subModel === "all" ? " selected" : ""}>${esc(allLabel)}</option>` +
         sortedModels
           .map(
@@ -443,13 +534,14 @@
   /* ---------- أيقونة البطارية + الشارات ---------- */
   function batteryPill(p) {
     return p.battery
-      ? `<span class="bat" data-lvl="${batteryLevel(p.battery)}" title="Battery health ${p.battery}%">${batteryIcon(p.battery)}<b>${p.battery}%</b></span>`
+      ? `<span class="bat" data-lvl="${batteryLevel(p.battery)}" title="${esc(t("product.batteryHealth", { percent: p.battery }))}">${batteryIcon(p.battery)}<b>${p.battery}%</b></span>`
       : "";
   }
   function condBadge(p) {
-    if (p.isSold) return `<span class="badge sold-tag">OUT OF STOCK</span>`;
+    if (p.isSold)
+      return `<span class="badge sold-tag">${esc(t("product.outOfStock"))}</span>`;
     if (p.condition === "used") return "";
-    return `<span class="badge cond-${p.condition}">${COND[p.condition].toUpperCase()}</span>`;
+    return `<span class="badge cond-${p.condition}">${esc(t(`condition.${p.condition}`))}</span>`;
   }
 
   /* ---------- عرض الألوان والمساحات (سواء واحد أو متعدد) ---------- */
@@ -461,7 +553,7 @@
         <span class="swatch-name">${c.name}</span>
       </div>`;
     }
-    return `<div class="variant-swatches" role="radiogroup" aria-label="Choose color">
+    return `<div class="variant-swatches" role="radiogroup" aria-label="${esc(t("product.chooseColor"))}">
       ${p.colors
         .map(
           (c, idx) =>
@@ -479,7 +571,7 @@
     if (p.storages.length === 1) {
       return `<span class="meta">${p.storages[0].label}</span>`;
     }
-    return `<div class="variant-storages" role="radiogroup" aria-label="Choose storage">
+    return `<div class="variant-storages" role="radiogroup" aria-label="${esc(t("product.chooseStorage"))}">
       ${p.storages
         .map(
           (st, idx) =>
@@ -490,9 +582,10 @@
   }
 
   function priceHTML(item) {
-    const taxBadge = item.taxIncluded
-      ? ""
-      : `<span class="tax-note" dir="rtl">غير شامل الضريبة</span>`;
+    const taxBadge =
+      item.taxIncluded === false
+        ? `<span class="tax-note">${esc(t("product.exclTax"))}</span>`
+        : "";
     if (item.oldPrice && item.oldPrice > item.price) {
       const pct = Math.round(
         ((item.oldPrice - item.price) / item.oldPrice) * 100,
@@ -526,7 +619,9 @@
       p.storages.length === 1
         ? `<span class="meta">${p.storages[0].label}</span>`
         : "",
-      low ? `<span class="meta warn">Only ${p.stock} left</span>` : "",
+      low
+        ? `<span class="meta warn">${esc(t("product.onlyLeft", { count: p.stock }))}</span>`
+        : "",
     ].join("");
 
     return `<article class="card reveal${out ? " sold-out" : ""}" data-id="${p.id}">
@@ -543,7 +638,7 @@
         ${colorSelectorHTML(p, sel.colorIdx)}
         <div class="card-foot">
           <div class="card-price-wrap">${priceHTML(sel)}</div>
-          <button class="btn-pill add" data-id="${p.id}" ${out ? "disabled" : ""}>${out ? "Sold out" : "Add to cart"}</button>
+          <button class="btn-pill add" data-id="${p.id}" ${out ? "disabled" : ""}>${esc(t(out ? "product.soldOut" : "product.addToCart"))}</button>
         </div>
       </div>
     </article>`;
@@ -588,20 +683,24 @@
     grid.hidden = list.length === 0;
     $("#empty-state").hidden = list.length > 0;
     const n = allItems.length;
-    const noun = n === 1 ? "device" : "devices";
     $("#results-count").textContent = query
-      ? `${n} ${n === 1 ? "result" : "results"} for “${query.trim()}”`
-      : `${n} ${noun}`;
+      ? t(n === 1 ? "shop.result" : "shop.results", {
+          count: n,
+          query: query.trim(),
+        })
+      : t(n === 1 ? "shop.device" : "shop.devices", { count: n });
 
     if (query) {
-      $("#shop-heading").textContent = "Search results";
+      $("#shop-heading").textContent = t("shop.searchResults");
     } else if (subModel !== "all") {
       $("#shop-heading").textContent = subModel;
     } else if (category !== "all") {
       const catObj = CATEGORIES.find((c) => c.id === category);
-      $("#shop-heading").textContent = catObj ? catObj.label : "All Products";
+      $("#shop-heading").textContent = catObj
+        ? getCategoryLabel(catObj.id, catObj.label)
+        : t("shop.heading");
     } else {
-      $("#shop-heading").textContent = "All Products";
+      $("#shop-heading").textContent = t("shop.heading");
     }
     renderPagination(allItems.length);
     observeReveal();
@@ -621,12 +720,12 @@
     const previousDisabled = currentPage === 1 ? " disabled" : "";
     const nextDisabled = currentPage === totalPages ? " disabled" : "";
     pagination.innerHTML =
-      `<button type="button" class="pagination-arrow" data-page="${currentPage - 1}" aria-label="Previous page"${previousDisabled}>‹</button>` +
+      `<button type="button" class="pagination-arrow" data-page="${currentPage - 1}" aria-label="${esc(t("pagination.previous"))}" data-i18n-aria-label="pagination.previous"${previousDisabled}>‹</button>` +
       Array.from({ length: totalPages }, (_, index) => {
         const page = index + 1;
         return `<button type="button" class="pagination-page${page === currentPage ? " active" : ""}" data-page="${page}"${page === currentPage ? ' aria-current="page"' : ""}>${page}</button>`;
       }).join("") +
-      `<button type="button" class="pagination-arrow" data-page="${currentPage + 1}" aria-label="Next page"${nextDisabled}>›</button>`;
+      `<button type="button" class="pagination-arrow" data-page="${currentPage + 1}" aria-label="${esc(t("pagination.next"))}" data-i18n-aria-label="pagination.next"${nextDisabled}>›</button>`;
   }
 
   function clearSearch() {
@@ -682,12 +781,12 @@
 
     if (layoutMode === "slides") {
       toggle.innerHTML =
-        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="3" y="13" width="7" height="7" rx="1"/><rect x="14" y="13" width="7" height="7" rx="1"/></svg><span>Grid</span>`;
-      toggle.setAttribute("aria-label", "Switch to grid layout");
+        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="3" y="13" width="7" height="7" rx="1"/><rect x="14" y="13" width="7" height="7" rx="1"/></svg><span>${esc(t("layout.grid"))}</span>`;
+      toggle.setAttribute("aria-label", t("layout.switchGrid"));
     } else {
       toggle.innerHTML =
-        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="14" height="16" rx="2"/><path d="M21 7v10"/></svg><span>Slides</span>`;
-      toggle.setAttribute("aria-label", "Switch to slides layout");
+        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="14" height="16" rx="2"/><path d="M21 7v10"/></svg><span>${esc(t("layout.slides"))}</span>`;
+      toggle.setAttribute("aria-label", t("layout.switchSlides"));
     }
   }
 
@@ -738,16 +837,16 @@
       .join("");
     $("#featured").innerHTML = `<div class="feat-card reveal" data-id="${p.id}">
       <div class="feat-info">
-        <span class="tag">FEATURED · ${p.tag}</span>
+        <span class="tag">${esc(t("product.featured"))} · ${p.tag}</span>
         <h2>${p.name}</h2>
         <p>${p.desc}</p>
-        <div class="chips">${p.battery ? `<span class="bat inline" data-lvl="${batteryLevel(p.battery)}">${batteryIcon(p.battery)}<b>${p.battery}%</b></span>` : ""}${p.condition !== "used" ? `<span class="cond-chip">${COND[p.condition]}</span>` : ""}${chips}</div>
+        <div class="chips">${p.battery ? `<span class="bat inline" data-lvl="${batteryLevel(p.battery)}">${batteryIcon(p.battery)}<b>${p.battery}%</b></span>` : ""}${p.condition !== "used" ? `<span class="cond-chip">${esc(t(`condition.${p.condition}`))}</span>` : ""}${chips}</div>
         ${p.storages.length > 1 ? `<div style="margin-top:.9rem">${storageSelectorHTML(p, sel.storageIdx)}</div>` : ""}
         <div style="margin-top:.85rem">${colorSelectorHTML(p, sel.colorIdx)}</div>
         <div class="feat-buy">
           <div class="feat-price-wrap">${priceHTML(sel)}</div>
-          <button class="btn-pill add" data-id="${p.id}" ${out ? "disabled" : ""}>${out ? "Sold out" : "Add to cart"}</button>
-          <button class="btn-pill btn-ghost details-btn" type="button" data-id="${p.id}">View details</button>
+          <button class="btn-pill add" data-id="${p.id}" ${out ? "disabled" : ""}>${esc(t(out ? "product.soldOut" : "product.addToCart"))}</button>
+          <button class="btn-pill btn-ghost details-btn" type="button" data-id="${p.id}">${esc(t("product.viewDetails"))}</button>
         </div>
       </div>
       <div class="feat-visual card-visual-f" style="--c:${sel.color.hex}">
@@ -761,11 +860,11 @@
   function buildThumbsHTML(p, colorObj) {
     const gallery = colorObj?.gallery || [];
     if (gallery.length <= 1) return "";
-    return `<div class="pm-thumbs" role="tablist" aria-label="Device views">
+    return `<div class="pm-thumbs" role="tablist" aria-label="${esc(t("product.deviceViews"))}">
       ${gallery
         .map(
           (src, idx) =>
-            `<button type="button" class="pm-thumb${idx === 0 ? " active" : ""}" data-src="${src}" aria-label="Angle ${idx + 1}"><img src="${src}" alt="${p.name} view ${idx + 1}" /></button>`,
+            `<button type="button" class="pm-thumb${idx === 0 ? " active" : ""}" data-src="${src}" aria-label="${esc(t("product.angle", { count: idx + 1 }))}"><img src="${src}" alt="${esc(t("product.viewAlt", { name: p.name, count: idx + 1 }))}" /></button>`,
         )
         .join("")}
     </div>`;
@@ -781,11 +880,13 @@
     const c = sel.color;
 
     const specsHTML = [
-      p.catLabel ? `<span class="pm-spec">${p.catLabel}</span>` : "",
-      p.storages.length === 1
-        ? `<span class="pm-spec">Storage: <b>${p.storages[0].label}</b></span>`
+      p.catLabel
+        ? `<span class="pm-spec">${esc(getCategoryLabel(p.cat, p.catLabel))}</span>`
         : "",
-      `<span class="pm-spec">${out ? "Out of stock" : `In stock: <b>${p.stock}</b>`}</span>`,
+      p.storages.length === 1
+        ? `<span class="pm-spec">${esc(t("product.storage"))}: <b>${p.storages[0].label}</b></span>`
+        : "",
+      `<span class="pm-spec">${out ? esc(t("product.outOfStock")) : esc(t("product.inStock", { count: p.stock })).replace(String(p.stock), `<b>${p.stock}</b>`)}</span>`,
       ...(p.specs || []).map((s) => `<span class="pm-spec">${s}</span>`),
     ]
       .filter(Boolean)
@@ -793,11 +894,13 @@
 
     const initialViewers = Math.floor(Math.random() * 11) + 14;
     const stockNote =
-      p.stock === 1 ? " · <span>Only 1 unit available</span>" : " right now";
+      p.stock === 1
+        ? `<span>${esc(t("product.onlyOneAvailable"))}</span>`
+        : ` ${esc(t("product.rightNow"))}`;
     const viewerHTML = !out
       ? `<div class="pm-viewers" aria-live="polite">
           <span class="v-dot" aria-hidden="true"></span>
-          <span><strong id="pm-vcount">${initialViewers}</strong> <span id="pm-vlabel">${initialViewers === 1 ? "person" : "people"}</span> viewing this${stockNote}</span>
+          <span><strong id="pm-vcount">${initialViewers}</strong> <span id="pm-vlabel">${esc(t(initialViewers === 1 ? "product.person" : "product.people"))}</span> ${esc(t("product.viewing"))}${stockNote}</span>
         </div>`
       : "";
 
@@ -815,31 +918,31 @@
         <div class="pm-top-badges">
           ${
             out
-              ? `<span class="badge sold-tag" style="position:static">OUT OF STOCK</span>`
+              ? `<span class="badge sold-tag" style="position:static">${esc(t("product.outOfStock"))}</span>`
               : p.condition === "used"
                 ? ""
-                : `<span class="badge cond-${p.condition}" style="position:static">${COND[p.condition].toUpperCase()}</span>`
+                : `<span class="badge cond-${p.condition}" style="position:static">${esc(t(`condition.${p.condition}`))}</span>`
           }
-          ${p.battery ? `<span class="bat inline" data-lvl="${batteryLevel(p.battery)}">${batteryIcon(p.battery)}<b>Battery ${p.battery}%</b></span>` : ""}
+          ${p.battery ? `<span class="bat inline" data-lvl="${batteryLevel(p.battery)}">${batteryIcon(p.battery)}<b>${esc(t("product.battery", { percent: p.battery }))}</b></span>` : ""}
         </div>
 
         ${p.tag ? `<small class="pm-tag">${p.tag}</small>` : ""}
         <h2 id="pm-title">${p.name}</h2>
-        <p class="pm-desc">${p.desc || "Original device inspected and verified by QSS Group."}</p>
+        <p class="pm-desc">${p.desc || esc(t("product.defaultDescription"))}</p>
 
         <div class="pm-specs">${specsHTML}</div>
 
         ${
           p.storages.length > 1
             ? `<div class="pm-colors">
-                <span class="pm-lbl">Storage</span>
+                <span class="pm-lbl">${esc(t("product.storage"))}</span>
                 ${storageSelectorHTML(p, sel.storageIdx)}
               </div>`
             : ""
         }
 
         <div class="pm-colors">
-          <span class="pm-lbl">Color</span>
+          <span class="pm-lbl">${esc(t("product.color"))}</span>
           ${colorSelectorHTML(p, sel.colorIdx)}
         </div>
 
@@ -847,11 +950,11 @@
 
         <div class="pm-foot">
           <div>
-            <small class="pm-lbl">Price</small>
+            <small class="pm-lbl">${esc(t("product.price"))}</small>
             <div id="pm-price-wrap">${priceHTML(sel)}</div>
           </div>
           <button class="btn-pill add" data-id="${p.id}" ${out ? "disabled" : ""}>
-            ${out ? "Sold out" : "Add to cart"}
+            ${esc(t(out ? "product.soldOut" : "product.addToCart"))}
           </button>
         </div>
       </div>
@@ -871,7 +974,11 @@
         const countEl = $("#pm-vcount");
         const labelEl = $("#pm-vlabel");
         if (countEl) countEl.textContent = vCount;
-        if (labelEl) labelEl.textContent = vCount === 1 ? "person" : "people";
+        if (labelEl) {
+          labelEl.textContent = t(
+            vCount === 1 ? "product.person" : "product.people",
+          );
+        }
         modalViewerTimer = setTimeout(
           tickViewers,
           Math.floor(Math.random() * 5000) + 4000,
@@ -917,8 +1024,12 @@
       if (!p) return;
       const nextIdx = Number(colorBtn.dataset.pickColor);
       const prev = getSelection(p);
-      selectedState.set(String(id), { ...prev, colorIdx: nextIdx });
+      selectedState.set(String(id), {
+        ...prev,
+        colorIdx: nextIdx,
+      });
       const chosenColor = p.colors[nextIdx];
+      const nextSelection = getSelection(p);
 
       $$(`[data-id="${p.id}"]`).forEach((container) => {
         $$("[data-pick-color]", container).forEach((b) => {
@@ -933,6 +1044,11 @@
           art.className = `art${chosenColor.image ? " has-photo" : ""}`;
           art.innerHTML = artOf({ ...p, image: chosenColor.image });
         }
+        const priceWrap = $(
+          ".card-price-wrap, .feat-price-wrap, #pm-price-wrap",
+          container,
+        );
+        if (priceWrap) priceWrap.innerHTML = priceHTML(nextSelection);
       });
 
       if (openModalId === String(id)) {
@@ -1030,7 +1146,7 @@
   function renderCart() {
     const box = $("#cart-items");
     if (!cart.length) {
-      box.innerHTML = `<p class="cart-empty">Your cart is empty. Add a device to get started.</p>`;
+      box.innerHTML = `<p class="cart-empty">${esc(t("cart.empty"))}</p>`;
     } else {
       box.innerHTML = cart
         .map((it, idx) => {
@@ -1040,7 +1156,7 @@
           const details = [
             c.name,
             it.storage,
-            p.battery ? `Battery ${p.battery}%` : "",
+            p.battery ? t("product.battery", { percent: p.battery }) : "",
           ]
             .filter(Boolean)
             .join(" · ");
@@ -1053,8 +1169,8 @@
               <div class="ci-price">${money(unitPrice * it.qty)}</div>
             </div>
             <div class="ci-side">
-              <div class="qty"><button data-act="dec" aria-label="Less">−</button><span>${it.qty}</span><button data-act="inc" aria-label="More" ${maxReached ? "disabled" : ""}>+</button></div>
-              <button class="ci-remove" data-act="del">Remove</button>
+              <div class="qty"><button data-act="dec" aria-label="${esc(t("cart.less"))}">−</button><span>${it.qty}</span><button data-act="inc" aria-label="${esc(t("cart.more"))}" ${maxReached ? "disabled" : ""}>+</button></div>
+              <button class="ci-remove" data-act="del">${esc(t("cart.remove"))}</button>
             </div></div>`;
         })
         .join("");
@@ -1084,6 +1200,7 @@
   overlay.addEventListener("click", () => openCart(false));
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      closeActionMenu();
       closeProductModal();
       openCart(false);
     }
@@ -1100,7 +1217,7 @@
     const act = btn.dataset.act;
     if (act === "inc") {
       if (totalInCartForProduct(p.id) >= p.stock) {
-        toast(`Only ${p.stock} available in stock`);
+        toast(t("toast.onlyAvailable", { count: p.stock }));
         return;
       }
       it.qty++;
@@ -1121,12 +1238,7 @@
   }
 
   function buildWhatsAppOrderMessage() {
-    const condMap =
-      typeof COND !== "undefined"
-        ? COND
-        : { new: "New", used: "Used", open: "Open box" };
-
-    const lines = ["السلام عليكم، حابب أطلب الأجهزة دي من المتجر:", ""];
+    const lines = [t("checkout.greeting"), ""];
 
     cart.forEach((it, idx) => {
       const p = byId(it.id);
@@ -1137,25 +1249,31 @@
       const storage = decodeEntities(it.storage || "");
       const unitPrice = it.price ?? p.price;
       const lineTotal = unitPrice * it.qty;
-      const isTaxIncl = p ? p.taxIncluded : it.taxIncluded;
-      const taxLabel = isTaxIncl ? "شامل الضريبة" : "غير شامل الضريبة";
+      const taxLabel =
+        p.condition === "used" || p.taxIncluded === true
+          ? ""
+          : t("checkout.taxExcluded");
 
       const condParts =
-        p.condition === "used" ? [] : [condMap[p.condition] || "New"];
+        p.condition === "used"
+          ? []
+          : [t(`condition.${p.condition}Name`)];
       if (p.condition !== "new") {
-        if (p.battery) condParts.push(`Battery ${p.battery}%`);
+        if (p.battery) {
+          condParts.push(t("product.battery", { percent: p.battery }));
+        }
       }
 
       lines.push(`*${idx + 1}. ${name}*`);
-      if (colorName) lines.push(`• اللون: ${colorName}`);
-      if (storage) lines.push(`• المساحة: ${storage}`);
+      if (colorName) lines.push(`• ${t("checkout.color")}: ${colorName}`);
+      if (storage) lines.push(`• ${t("checkout.storage")}: ${storage}`);
       if (condParts.length) {
-        lines.push(`• الحالة: ${condParts.join(" · ")}`);
+        lines.push(`• ${t("checkout.condition")}: ${condParts.join(" · ")}`);
       }
       lines.push(
         it.qty > 1
-          ? `• الكمية: ${it.qty} (${money(unitPrice)} للقطعة) — السعر: ${money(lineTotal)} (${taxLabel})`
-          : `• الكمية: 1 — السعر: ${money(lineTotal)} (${taxLabel})`,
+          ? `• ${t("checkout.quantity")}: ${it.qty} (${money(unitPrice)} ${t("checkout.each")}) — ${t("checkout.price")}: ${money(lineTotal)}${taxLabel}`
+          : `• ${t("checkout.quantity")}: 1 — ${t("checkout.price")}: ${money(lineTotal)}${taxLabel}`,
       );
       lines.push("");
     });
@@ -1166,16 +1284,18 @@
     );
 
     lines.push("——————————");
-    lines.push(`*الإجمالي: ${money(total)}*`);
+    lines.push(`*${t("checkout.total")}: ${money(total)}*`);
 
     return lines.join("\n");
   }
 
   $("#checkout")?.addEventListener("click", () => {
     if (!cart.length) return;
-    const phone = String(WHATSAPP_NUMBER || "").replace(/\D/g, "");
+    const phone = String(
+      storeSettings.whatsapp || WHATSAPP_NUMBER || "",
+    ).replace(/\D/g, "");
     if (!phone) {
-      toast("WhatsApp number is not configured yet.");
+      toast(t("toast.whatsappMissing"));
       return;
     }
     const text = buildWhatsAppOrderMessage();
@@ -1218,7 +1338,7 @@
     if (!prod || prod.isSold || prod.stock <= 0) return;
 
     if (totalInCartForProduct(id) >= prod.stock) {
-      toast(`Only ${prod.stock} available in stock`);
+      toast(t("toast.onlyAvailable", { count: prod.stock }));
       return;
     }
 
@@ -1262,7 +1382,10 @@
       .filter(Boolean)
       .join(" · ");
     toast(
-      `${prod.name.replace(/&amp;/g, "&")}${pickedSummary ? ` (${pickedSummary})` : ""} added to cart`,
+      t("toast.added", {
+        name: prod.name.replace(/&amp;/g, "&"),
+        summary: pickedSummary ? ` (${pickedSummary})` : "",
+      }),
     );
   });
 
@@ -1314,12 +1437,17 @@
   async function init() {
     let cats = [],
       prods = [],
-      media = {};
+      media = {},
+      settings = {};
     try {
-      [cats, prods, media] = await Promise.all([
+      [cats, prods, media, settings] = await Promise.all([
         store.getCategories(),
         store.getProducts(),
         store.getModelMedia(),
+        store.getStoreSettings().catch((error) => {
+          console.warn("Could not load storefront settings.", error);
+          return {};
+        }),
       ]);
     } catch (e) {
       console.error("Could not load storefront data.", e);
@@ -1329,6 +1457,11 @@
     }
     const errorState = $("#store-load-error");
     if (errorState) errorState.hidden = true;
+    storeSettings = {
+      whatsapp: String(settings.whatsapp || WHATSAPP_NUMBER),
+      ownerWhatsapp: String(settings.ownerWhatsapp || ""),
+    };
+    updateFloatingActions();
     MODEL_MEDIA = media || {};
     const labels = Object.fromEntries(cats.map((c) => [c.id, c.label]));
     PRODUCTS = prods.map((p) => normalize(p, labels, MODEL_MEDIA));
@@ -1337,8 +1470,9 @@
       { id: "all", label: "All" },
       ...cats
         .filter((c) => c.visible !== false && used.has(c.id))
-        .map((c) => ({ id: c.id, label: esc(c.label) })),
+        .map((c) => ({ id: c.id, label: c.label })),
     ];
+    storefrontReady = true;
     applyLayoutMode();
     cleanCart();
     renderPills();
@@ -1367,6 +1501,18 @@
 
     setTimeout(tick, 4000);
   }
+
+  window.addEventListener("qss:languagechange", () => {
+    updateFloatingActions();
+    applyLayoutMode();
+    if (!storefrontReady) return;
+    renderPills();
+    renderFeatured();
+    renderGrid();
+    renderCart();
+    if (openModalId) openProductModal(openModalId);
+  });
+
   startLiveCounter();
   applyLayoutMode();
   $("#store-load-retry")?.addEventListener("click", () => {

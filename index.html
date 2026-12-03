@@ -11,6 +11,12 @@
       try {
         document.documentElement.dataset.theme =
           localStorage.getItem("qss-theme") || "dark";
+        const savedLanguage = localStorage.getItem("qss_lang");
+        if (savedLanguage === "ar" || savedLanguage === "en") {
+          document.documentElement.lang = savedLanguage;
+          document.documentElement.dir =
+            savedLanguage === "ar" ? "rtl" : "ltr";
+        }
       } catch (e) {}
     </script>
 
@@ -19,6 +25,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/style.css" />
@@ -45,7 +55,12 @@
     </svg>
 
     <!-- ===== Preloader ===== -->
-    <div id="preloader" role="status" aria-label="Loading">
+    <div
+      id="preloader"
+      role="status"
+      aria-label="Loading"
+      data-i18n-aria-label="common.loading"
+    >
       <div class="preloader-bg"></div>
 
       <svg
@@ -307,13 +322,19 @@
           id="nav-logo-slot"
           class="nav-logo-slot"
           aria-label="QSS Group Home"
+          data-i18n-aria-label="nav.logoHome"
         ></a>
 
-        <nav id="nav-links" class="nav-links" aria-label="Main">
-          <a href="#home" class="nav-link active">Home</a>
-          <a href="#products" class="nav-link">Products</a>
-          <a href="#about" class="nav-link">About</a>
-          <a href="#contact" class="nav-link">Contact</a>
+        <nav
+          id="nav-links"
+          class="nav-links"
+          aria-label="Main"
+          data-i18n-aria-label="nav.main"
+        >
+          <a href="#home" class="nav-link active" data-i18n="nav.home">Home</a>
+          <a href="#products" class="nav-link" data-i18n="nav.products">Products</a>
+          <a href="#about" class="nav-link" data-i18n="nav.about">About</a>
+          <a href="#contact" class="nav-link" data-i18n="nav.contact">Contact</a>
         </nav>
 
         <div class="nav-actions">
@@ -323,6 +344,7 @@
               class="search-btn"
               id="search-toggle"
               aria-label="Open search"
+              data-i18n-aria-label="nav.openSearch"
               aria-expanded="false"
             >
               <svg
@@ -343,7 +365,9 @@
               class="search-input"
               id="search-input"
               placeholder="Search devices..."
+              data-i18n-placeholder="nav.searchPlaceholder"
               aria-label="Search devices"
+              data-i18n-aria-label="nav.searchLabel"
               autocomplete="off"
             />
 
@@ -352,6 +376,7 @@
               class="search-close"
               id="search-close"
               aria-label="Close search"
+              data-i18n-aria-label="nav.closeSearch"
             >
               &times;
             </button>
@@ -362,6 +387,7 @@
             class="icon-btn nav-util-btn"
             type="button"
             aria-label="Toggle theme"
+            data-i18n-aria-label="nav.toggleTheme"
           >
             <svg
               class="i-moon"
@@ -394,6 +420,7 @@
             class="icon-btn nav-util-btn"
             type="button"
             aria-label="Open cart"
+            data-i18n-aria-label="nav.openCart"
           >
             <svg
               viewBox="0 0 24 24"
@@ -414,6 +441,7 @@
             class="nav-toggle"
             type="button"
             aria-label="Menu"
+            data-i18n-aria-label="nav.menu"
             aria-expanded="false"
             aria-controls="nav-links"
           >
@@ -427,11 +455,11 @@
     <main>
       <section id="home" class="hero container reveal">
         <p class="eyebrow">QSS GROUP · STORE</p>
-        <h1>READY? <em>Find your next.</em></h1>
-        <p class="lead">Choose the device that fits your lifestyle.</p>
+        <h1><span data-i18n="hero.ready">READY?</span> <em data-i18n="hero.title">Find your next.</em></h1>
+        <p class="lead" data-i18n="hero.lead">Choose the device that fits your lifestyle.</p>
         <div class="live-pill" aria-live="polite">
           <span class="live-dot" aria-hidden="true"></span>
-          <span><strong id="live-count">24</strong> shopping now</span>
+          <span><strong id="live-count">24</strong> <span data-i18n="hero.shoppingNow">shopping now</span></span>
         </div>
       </section>
 
@@ -441,10 +469,10 @@
         role="alert"
         hidden
       >
-        <h2>Could not load the store</h2>
-        <p>Please check your connection and try again.</p>
+        <h2 data-i18n="store.errorTitle">Could not load the store</h2>
+        <p data-i18n="store.errorMessage">Please check your connection and try again.</p>
         <button id="store-load-retry" class="btn-pill" type="button">
-          Retry
+          <span data-i18n="common.retry">Retry</span>
         </button>
       </section>
 
@@ -452,24 +480,26 @@
 
       <section id="products" class="shop container">
         <div class="shop-head">
-          <h2 id="shop-heading">All Products</h2>
+          <h2 id="shop-heading" data-i18n="shop.heading">All Products</h2>
           <div class="shop-meta">
             <span id="results-count" class="results-count"></span>
             <select
               id="sort-select"
               class="sort-select"
               aria-label="Sort products"
+              data-i18n-aria-label="sort.label"
             >
-              <option value="default">Sort: Default</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="battery-desc">Battery: Highest</option>
+              <option value="default" data-i18n="sort.default">Sort: Default</option>
+              <option value="price-asc" data-i18n="sort.priceAsc">Price: Low to High</option>
+              <option value="price-desc" data-i18n="sort.priceDesc">Price: High to Low</option>
+              <option value="battery-desc" data-i18n="sort.battery">Battery: Highest</option>
             </select>
             <button
               id="layout-toggle"
               class="layout-toggle"
               type="button"
               aria-label="Switch to grid layout"
+              data-i18n-aria-label="layout.switchGrid"
             ></button>
           </div>
         </div>
@@ -478,12 +508,14 @@
           class="pills"
           role="tablist"
           aria-label="Categories"
+          data-i18n-aria-label="shop.categoriesLabel"
         ></div>
         <div
           id="sub-pills"
           class="pills sub-pills"
           role="tablist"
           aria-label="Device models"
+          data-i18n-aria-label="shop.modelsLabel"
           hidden
         ></div>
         <div id="grid" class="grid layout-slides"></div>
@@ -491,34 +523,35 @@
           id="pagination"
           class="pagination"
           aria-label="Product pages"
+          data-i18n-aria-label="shop.pagesLabel"
           hidden
         ></nav>
         <div id="empty-state" class="empty-state" hidden>
-          <p>No matching devices found.</p>
+          <p data-i18n="shop.noResults">No matching devices found.</p>
           <button type="button" id="reset-filters" class="btn-pill btn-ghost">
-            Show all devices
+            <span data-i18n="shop.showAll">Show all devices</span>
           </button>
         </div>
       </section>
 
       <section id="about" class="trust container reveal">
         <div>
-          <strong>Original devices</strong
-          ><span>Sealed & inspected authentic products only.</span>
+          <strong data-i18n="trust.original">Original devices</strong
+          ><span data-i18n="trust.originalText">Sealed & inspected authentic products only.</span>
         </div>
         <div>
-          <strong>Warranty included</strong
-          ><span>Store warranty on every device.</span>
+          <strong data-i18n="trust.warranty">Warranty included</strong
+          ><span data-i18n="trust.warrantyText">Store warranty on every device.</span>
         </div>
         <div>
-          <strong>Fast support</strong
-          ><span>We are here before and after you buy.</span>
+          <strong data-i18n="trust.support">Fast support</strong
+          ><span data-i18n="trust.supportText">We are here before and after you buy.</span>
         </div>
       </section>
     </main>
 
     <footer id="contact" class="site-footer">
-      <div class="container">© QSS Group. All rights reserved.</div>
+      <div class="container" data-i18n="footer.copyright">© QSS Group. All rights reserved.</div>
     </footer>
 
     <!-- ===== Product Details Modal ===== -->
@@ -534,6 +567,7 @@
           class="icon-btn pmodal-close"
           type="button"
           aria-label="Close details"
+          data-i18n-aria-label="modal.close"
         >
           <svg
             viewBox="0 0 24 24"
@@ -551,14 +585,21 @@
 
     <!-- ===== Cart drawer ===== -->
     <div id="overlay" class="overlay"></div>
-    <aside id="cart" class="cart" aria-hidden="true" aria-label="Shopping cart">
+    <aside
+      id="cart"
+      class="cart"
+      aria-hidden="true"
+      aria-label="Shopping cart"
+      data-i18n-aria-label="cart.label"
+    >
       <div class="cart-head">
-        <h3>Your Cart</h3>
+        <h3 data-i18n="cart.title">Your Cart</h3>
         <button
           id="cart-close"
           class="icon-btn"
           type="button"
           aria-label="Close cart"
+          data-i18n-aria-label="cart.close"
         >
           <svg
             viewBox="0 0 24 24"
@@ -574,11 +615,51 @@
       <div id="cart-items" class="cart-items"></div>
       <div class="cart-foot">
         <div class="cart-total">
-          <span>Total</span><span id="cart-total" class="price"></span>
+          <span data-i18n="cart.total">Total</span><span id="cart-total" class="price"></span>
         </div>
-        <button id="checkout" class="btn-pill" type="button">Checkout</button>
+        <button id="checkout" class="btn-pill" type="button" data-i18n="cart.checkout">Checkout</button>
       </div>
     </aside>
+
+    <div id="store-actions" class="store-actions">
+      <div id="store-action-pills" class="store-action-pills">
+        <button id="language-action" class="store-action-pill" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
+          </svg>
+          <span id="language-action-label">عربي</span>
+        </button>
+        <a
+          id="owner-whatsapp-action"
+          class="store-action-pill"
+          href="https://wa.me/201558655244"
+          target="_blank"
+          rel="noopener"
+          aria-label="Contact us for complaints and suggestions"
+        >
+          <span class="store-action-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M12 2.25a9.75 9.75 0 0 0-8.43 14.64L2.25 21.75l5.02-1.32A9.75 9.75 0 1 0 12 2.25Zm0 1.5a8.25 8.25 0 1 1-4.19 15.36l-.25-.15-3.3.87.88-3.21-.16-.26A8.25 8.25 0 0 1 12 3.75Z" />
+              <path d="M8.2 7.1c-.2-.45-.4-.46-.6-.47h-.5c-.18 0-.47.07-.72.34s-.94.92-.94 2.24.96 2.6 1.1 2.78c.14.18 1.89 2.88 4.58 4.03.64.28 1.14.44 1.53.57.64.2 1.22.17 1.68.1.51-.08 1.57-.64 1.79-1.27.22-.62.22-1.16.15-1.27-.06-.11-.25-.18-.52-.31s-1.57-.77-1.81-.85c-.24-.09-.42-.13-.59.13-.18.26-.68.84-.83 1.02-.15.17-.31.2-.57.07-.26-.13-1.1-.41-2.1-1.3-.78-.69-1.3-1.55-1.46-1.82-.15-.26-.02-.4.11-.53.12-.12.26-.31.39-.46.13-.16.17-.27.26-.45.09-.17.04-.33-.02-.46-.07-.13-.59-1.42-.81-1.94Z" />
+            </svg>
+          </span>
+          <span id="owner-whatsapp-action-label">Complaints &amp; Suggestions</span>
+        </a>
+      </div>
+      <button
+        id="store-actions-trigger"
+        class="store-actions-trigger"
+        type="button"
+        aria-label="Open quick actions"
+        aria-expanded="false"
+        aria-controls="store-action-pills"
+      >
+        <svg class="store-actions-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+    </div>
 
     <!-- Toast Notification -->
     <div
@@ -593,6 +674,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
     <script src="js/data.js"></script>
     <script src="js/format-helpers.js"></script>
+    <script src="js/i18n.js"></script>
     <script src="js/shop.js"></script>
     <script src="js/main.js"></script>
   </body>

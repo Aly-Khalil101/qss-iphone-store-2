@@ -2256,3 +2256,173 @@ body.loading {
   margin: 0.35rem 0 0.65rem auto;
   font-size: 0.72rem;
 }
+
+/* Storefront language direction and Arabic typography. */
+html[lang="ar"] body {
+  font-family: "Cairo", "Montserrat", system-ui, Arial, sans-serif;
+}
+
+html[dir="rtl"] .feat-info,
+html[dir="rtl"] .card-title,
+html[dir="rtl"] .card-body,
+html[dir="rtl"] .pm-info {
+  text-align: right;
+}
+
+html[dir="rtl"] .search-input {
+  text-align: right;
+}
+
+html[dir="rtl"] .pm-top-badges {
+  padding-right: 0;
+  padding-left: 2.5rem;
+}
+
+html[dir="rtl"] .pmodal-close {
+  right: auto;
+  left: 1rem;
+}
+
+html[dir="rtl"] .cart {
+  right: auto;
+  left: 0;
+  border-left: 0;
+  border-right: 1px solid var(--line);
+  transform: translateX(-105%);
+}
+
+html[dir="rtl"] .cart.open {
+  transform: none;
+}
+
+html[dir="rtl"] .store-toast {
+  right: auto;
+  left: 1.4rem;
+}
+
+@media (max-width: 639px) {
+  html[dir="rtl"] .cart {
+    right: 0;
+    left: 0;
+    border-right: 0;
+    transform: translateY(105%);
+  }
+
+  html[dir="rtl"] .cart.open {
+    transform: none;
+  }
+}
+
+/* Expandable floating language and support actions. */
+.store-actions {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 180;
+  display: grid;
+  justify-items: start;
+  gap: 0.7rem;
+  direction: ltr;
+}
+
+.store-actions-trigger {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent-text) 45%, transparent);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: 0 10px 28px rgba(2, 6, 16, 0.42);
+  cursor: pointer;
+}
+
+.store-actions-trigger svg,
+.store-action-pill svg {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 auto;
+}
+
+.store-action-icon,
+.store-action-icon svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  display: block;
+  transform: none;
+}
+
+.store-actions-plus {
+  transition: transform 0.25s ease;
+}
+
+.store-actions.open .store-actions-plus {
+  transform: rotate(45deg);
+}
+
+.store-action-pills {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.75rem);
+  display: grid;
+  gap: 0.55rem;
+  width: max-content;
+  max-width: min(88vw, 340px);
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease,
+    visibility 0.22s ease;
+}
+
+.store-actions:not(.open) .store-action-pills {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(10px) scale(0.97);
+}
+
+.store-action-pill {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: 0 8px 24px rgba(2, 6, 16, 0.35);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+
+.store-action-pill:hover,
+.store-action-pill:focus-visible,
+.store-actions-trigger:hover,
+.store-actions-trigger:focus-visible {
+  border-color: var(--accent-text);
+  transform: translateY(-2px);
+}
+
+html[dir="rtl"] .store-action-pill {
+  direction: rtl;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-actions-trigger,
+  .store-actions-plus,
+  .store-action-pill,
+  .store-action-pills {
+    transition-duration: 0.01ms;
+  }
+}

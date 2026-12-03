@@ -74,6 +74,9 @@
           <button class="tab" data-tab="categories" role="tab">
             Categories
           </button>
+          <button class="tab" data-tab="settings" role="tab">
+            Store Settings
+          </button>
         </nav>
         <div class="who">
           <span id="who-email" class="muted"></span>
@@ -170,6 +173,45 @@
             </table>
           </div>
         </section>
+
+        <section id="tab-settings" hidden>
+          <div class="settings-panel">
+            <h2>Store Settings</h2>
+            <p class="muted">
+              Configure the WhatsApp number used for customer checkout and a
+              separate owner contact for complaints and suggestions.
+            </p>
+            <form id="store-settings-form" class="form settings-form">
+              <label>
+                Checkout WhatsApp Number
+                <input
+                  id="store-whatsapp"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="tel"
+                  placeholder="e.g. 201012345678"
+                />
+              </label>
+              <label>
+                Owner WhatsApp Number (Complaints &amp; Suggestions)
+                <input
+                  id="owner-whatsapp"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="tel"
+                  placeholder="e.g. 201012345678"
+                />
+              </label>
+              <p id="store-settings-help" class="muted small">
+                Use the full international number without spaces.
+              </p>
+              <p id="store-settings-error" class="error" role="alert" hidden></p>
+              <button id="save-store-settings" class="btn primary" type="submit">
+                Save Store Settings
+              </button>
+            </form>
+          </div>
+        </section>
       </main>
     </div>
 
@@ -209,6 +251,12 @@
               <span id="model-text" class="muted">Choose model…</span
               ><span class="chev">▾</span>
             </button>
+            <div class="model-save-row">
+              <button id="save-category-model" class="btn ghost small" type="button">
+                Save to category models
+              </button>
+              <small id="category-model-status" class="muted" aria-live="polite"></small>
+            </div>
           </div>
 
           <!-- Single Color Selection + Linked Model Color Photos -->
@@ -237,6 +285,7 @@
               role="radiogroup"
               aria-label="Device color"
             ></div>
+            <div id="color-prices" class="color-prices" hidden></div>
 
             <!-- Add custom color inline form -->
             <div id="new-color-form" class="inline-color-add" hidden>
@@ -334,7 +383,7 @@
             ></div>
           </div>
 
-          <div class="field">
+          <div class="field" id="storage-field">
             <span class="lbl">Storage</span>
             <div
               id="c-storage"
@@ -398,6 +447,11 @@
 
             <label class="check"
               ><input id="f-featured" type="checkbox" /> Featured product</label
+            >
+            <label class="check"
+              ><input id="f-tax-included" type="checkbox" /><span
+                >Price includes tax (شامل الضريبة)</span
+              ></label
             >
           </div>
 

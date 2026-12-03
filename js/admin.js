@@ -69,6 +69,7 @@ let cats = [];
 let modelMedia = {};
 let filterCat = "all";
 let adminSubGen = "all";
+const categoryModelCache = new Map();
 let editingId = null;
 let typeTouched = false;
 const form = {
@@ -153,8 +154,10 @@ async function showApp() {
 
   const modelsTabBtn = $('[data-tab="models"]');
   const catsTabBtn = $('[data-tab="categories"]');
+  const settingsTabBtn = $('[data-tab="settings"]');
   if (modelsTabBtn) modelsTabBtn.hidden = !can.media();
   if (catsTabBtn) catsTabBtn.hidden = !can.categories();
+  if (settingsTabBtn) settingsTabBtn.hidden = !can.categories();
 
   $$(".tab").forEach((x) =>
     x.classList.toggle("active", x.dataset.tab === "products"),
@@ -162,7 +165,9 @@ async function showApp() {
   $("#tab-products").hidden = false;
   $("#tab-models").hidden = true;
   $("#tab-categories").hidden = true;
+  $("#tab-settings").hidden = true;
   await refresh();
+  if (can.categories()) await loadStoreSettings();
 }
 
 $("#login-form").addEventListener("submit", async (e) => {
@@ -223,12 +228,45 @@ $$(".tab").forEach((b) =>
   b.addEventListener("click", () => {
     if (b.dataset.tab === "models" && !can.media()) return;
     if (b.dataset.tab === "categories" && !can.categories()) return;
+    if (b.dataset.tab === "settings" && !can.categories()) return;
     $$(".tab").forEach((x) => x.classList.toggle("active", x === b));
     $("#tab-products").hidden = b.dataset.tab !== "products";
     $("#tab-models").hidden = b.dataset.tab !== "models";
     $("#tab-categories").hidden = b.dataset.tab !== "categories";
+    $("#tab-settings").hidden = b.dataset.tab !== "settings";
   }),
 );
+
+async function loadStoreSettings() {
+  const settings = await store.getStoreSettings();
+  $("#store-whatsapp").value = settings.whatsapp;
+  $("#owner-whatsapp").value = settings.ownerWhatsapp;
+}
+
+$("#store-settings-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!can.categories()) return;
+  const error = $("#store-settings-error");
+  const saveButton = $("#save-store-settings");
+  error.hidden = true;
+  saveButton.disabled = true;
+  try {
+    const settings = await store.saveStoreSettings({
+      whatsapp: $("#store-whatsapp").value,
+      ownerWhatsapp: $("#owner-whatsapp").value,
+    });
+    toast(
+      settings.savedLocally
+        ? "Could not save to Supabase; settings were saved locally."
+        : "Store settings saved.",
+    );
+  } catch (exception) {
+    error.textContent = exception.message || "Could not save store settings.";
+    error.hidden = false;
+  } finally {
+    saveButton.disabled = false;
+  }
+});
 
 /* ---------- Chips ---------- */
 function renderChips(box, options, value, onPick, { toggle = false } = {}) {
@@ -430,7 +468,7 @@ function renderProducts() {
             : fmtStorage(st.id),
         )
         .join(" · ");
-      const taxIncluded = extractTaxIncluded(p);
+      const taxIncluded = cond === "used" || extractTaxIncluded(p);
 
       return `<tr data-id="${esc(p.id)}">
         <td><div class="thumb" style="--c:${esc(c.hex)}">${artOf({ ...p, name: esc(p.name), image: thumbImg })}</div></td>
@@ -446,7 +484,7 @@ function renderProducts() {
         <td>
           ${parsedStorages.length > 1 ? `<small style="opacity:.7">From </small>` : ""}${money(Number(p.price) || 0)}
           ${Number(p.oldPrice) > Number(p.price) ? `<small style="text-decoration:line-through;opacity:.7">${money(Number(p.oldPrice))}</small>` : ""}
-          <small style="display:block;opacity:.65;font-size:.75rem">${taxIncluded ? "Tax included" : "Excl. tax"}</small>
+          ${taxIncluded === false ? '<small style="display:block;opacity:.65;font-size:.75rem">Excl. tax</small>' : ""}
         </td>      
         <td>${p.visible !== false && p.stock > 0 ? p.stock : '<span class="sold">Sold out</span>'}</td>
         <td><label class="switch"><input type="checkbox" data-act="vis" ${p.visible !== false ? "checked" : ""} /><span></span></label></td>
@@ -676,17 +714,36 @@ libFileInput.addEventListener("change", async (e) => {
 /* ---------- نموذج إضافة / تعديل منتج ---------- */
 function ensureTaxCheckbox() {
   let cb = $("#f-tax-included");
-  if (cb) return cb;
-  const featInput = $("#f-featured");
-  if (!featInput) return null;
-  const featLabel = featInput.closest("label") || featInput.parentElement;
-  if (!featLabel) return null;
-  const label = document.createElement("label");
-  label.className = featLabel.className || "chk";
-  label.style.cursor = "pointer";
-  label.innerHTML = `<input type="checkbox" id="f-tax-included" /><span>Price includes tax (شامل الضريبة)</span>`;
-  featLabel.after(label);
-  return $("#f-tax-included");
+  if (!cb) {
+    const featInput = $("#f-featured");
+    if (!featInput) return null;
+    const featLabel = featInput.closest("label") || featInput.parentElement;
+    if (!featLabel) return null;
+    const label = document.createElement("label");
+    label.className = featLabel.className || "check";
+    label.style.cursor = "pointer";
+    label.innerHTML = `<input type="checkbox" id="f-tax-included" /><span>Price includes tax (شامل الضريبة)</span>`;
+    featLabel.after(label);
+    cb = $("#f-tax-included");
+  }
+  if (!$("#f-tax-note")) {
+    const note = document.createElement("small");
+    note.id = "f-tax-note";
+    note.className = "tax-lock-note";
+    note.textContent = "Used devices are automatically tax-included";
+    note.hidden = true;
+    cb.closest("label").after(note);
+  }
+  return cb;
+}
+
+function updateTaxControl() {
+  const taxCb = ensureTaxCheckbox();
+  if (!taxCb) return;
+  const isUsed = form.condition === "used";
+  if (isUsed) taxCb.checked = true;
+  taxCb.disabled = isUsed;
+  $("#f-tax-note").hidden = !isUsed;
 }
 
 function updateModelField() {
@@ -695,6 +752,7 @@ function updateModelField() {
   $("#model-text").textContent =
     form.model || (list.length ? "Choose model…" : "Enter or pick model…");
   $("#model-text").classList.toggle("muted", !form.model);
+  updateCategoryModelSaveControl();
 }
 
 function updateBatteryAndGrade() {
@@ -702,12 +760,13 @@ function updateBatteryAndGrade() {
   $("#battery-field").hidden = !show;
   $("#grade-field").hidden = !show;
   if (!show) form.grade = "";
+  updateTaxControl();
   const n = Number($("#f-battery").value);
   $("#battery-preview").innerHTML =
     n > 0 && n <= 100 ? batteryPillHTML(Math.round(n)) : "";
 }
 
-function toggleMainPriceFields(show) {
+function toggleMainPriceFields(show, hideOldPrice = !show) {
   const priceInp = $("#f-price");
   const oldInp = $("#f-old-price");
   if (!priceInp) return;
@@ -715,15 +774,22 @@ function toggleMainPriceFields(show) {
   const priceField = priceInp.closest(".field") || priceInp.parentElement;
   const oldField = oldInp?.closest(".field") || oldInp?.parentElement;
   if (priceField) priceField.hidden = !show;
-  if (oldField) oldField.hidden = !show;
+  if (oldField) oldField.hidden = hideOldPrice;
 
   const row = priceField?.parentElement;
   if (row && row !== $("#product-form") && !row.matches("form, fieldset")) {
-    const kids = [...row.children];
-    if (kids.every((el) => el === priceField || el === oldField)) {
-      row.hidden = !show;
-    }
+    row.hidden = Boolean(priceField?.hidden && oldField?.hidden);
   }
+}
+
+function updateMainPriceVisibility() {
+  const hasStoragePrices = form.cat !== "acc" && form.storages.length > 0;
+  const hasAccessoryColorPrices =
+    form.cat === "acc" && form.colors.length >= 1;
+  toggleMainPriceFields(
+    !hasStoragePrices && !hasAccessoryColorPrices,
+    hasStoragePrices || hasAccessoryColorPrices,
+  );
 }
 
 function syncMainPriceFromStorages() {
@@ -743,7 +809,19 @@ function syncMainPriceFromStorages() {
 function renderStoragePrices() {
   const chipsBox = $("#c-storage");
   if (!chipsBox) return;
+  const storageField = $("#storage-field");
   let box = $("#storage-prices-box");
+  if (form.cat === "acc") {
+    storageField.hidden = true;
+    chipsBox.innerHTML = "";
+    if (box) {
+      box.hidden = true;
+      box.innerHTML = "";
+    }
+    updateMainPriceVisibility();
+    return;
+  }
+  storageField.hidden = false;
   if (!box) {
     box = document.createElement("div");
     box.id = "storage-prices-box";
@@ -753,7 +831,7 @@ function renderStoragePrices() {
   }
 
   const hasStorages = form.storages.length > 0;
-  toggleMainPriceFields(!hasStorages);
+  updateMainPriceVisibility();
 
   if (!hasStorages) {
     box.hidden = true;
@@ -801,15 +879,31 @@ function renderStoragePrices() {
 function renderModelColorsAndPhotos() {
   const isAdmin = can.media();
   const modelKey = form.model || $("#f-name").value.trim();
-  const colors = getModelColors(modelKey, form.cat);
+  const colors = [...getModelColors(modelKey, form.cat)];
+  form.colors.forEach((selectedColor) => {
+    if (
+      !colors.some(
+        (color) =>
+          color.name.toLowerCase() === selectedColor.name.toLowerCase(),
+      )
+    ) {
+      colors.push({
+        ...selectedColor,
+        images: selectedColor.image ? [selectedColor.image] : [],
+      });
+    }
+  });
 
   form.colors = form.colors.filter((fc) =>
     colors.some((c) => c.name.toLowerCase() === fc.name.toLowerCase()),
   );
-  if (!form.colors.length) {
+  if (!form.colors.length && form.cat !== "acc") {
     form.colors = [{ name: colors[0].name, hex: colors[0].hex }];
   }
-  if (
+  if (!form.colors.length && colors[0]) {
+    form.color = { ...colors[0] };
+  } else if (
+    form.colors.length &&
     !form.colors.some(
       (c) => c.name.toLowerCase() === form.color.name.toLowerCase(),
     )
@@ -877,19 +971,26 @@ function renderModelColorsAndPhotos() {
         (c) => c.name.toLowerCase() === found.name.toLowerCase(),
       );
       if (!alreadyPicked) {
-        form.colors.push({ name: found.name, hex: found.hex });
+        form.colors.push({
+          name: found.name,
+          hex: found.hex,
+          price: found.price ?? "",
+          oldPrice: found.oldPrice ?? "",
+          image: found.image || found.images?.[0] || "",
+        });
         form.color = { name: found.name, hex: found.hex };
       } else if (form.color.name.toLowerCase() !== found.name.toLowerCase()) {
         form.color = { name: found.name, hex: found.hex };
-      } else if (form.colors.length > 1) {
+      } else if (form.colors.length > (form.cat === "acc" ? 0 : 1)) {
         form.colors = form.colors.filter(
           (c) => c.name.toLowerCase() !== found.name.toLowerCase(),
         );
-        form.color = { ...form.colors[0] };
+        if (form.colors.length) form.color = { ...form.colors[0] };
       }
       renderModelColorsAndPhotos();
     },
   );
+  renderColorPrices();
 
   const activeColorObj =
     colors.find(
@@ -912,17 +1013,55 @@ function renderModelColorsAndPhotos() {
     .join("");
 }
 
+function renderColorPrices() {
+  const box = $("#color-prices");
+  if (!box) return;
+  updateMainPriceVisibility();
+  const enabled = form.cat === "acc" || form.storages.length <= 1;
+  const isAccessory = form.cat === "acc";
+  box.classList.toggle("has-old-price", isAccessory);
+  box.hidden = !enabled || !form.colors.length;
+  if (box.hidden) {
+    box.innerHTML = "";
+    return;
+  }
+  box.innerHTML =
+    `<small class="color-prices-hint">${isAccessory ? "Set a price per color; old prices are optional." : "Optional: leave blank to use the base product price."}</small>` +
+    form.colors
+      .map(
+        (color, index) =>
+          `<div class="color-price-row"><span class="color-price-name"><span class="cdot" style="--sw:${esc(color.hex)}"></span>${esc(color.name)}</span><label class="color-price-field">Price (EGP)<input type="number" min="${isAccessory ? "1" : "0"}" step="1" inputmode="numeric" placeholder="${isAccessory ? "Required" : "Use base price"}" value="${esc(color.price ?? "")}" data-color-price="${index}" aria-label="Price for ${esc(color.name)} in EGP" /></label>${isAccessory ? `<label class="color-price-field">Instead of / Old Price (EGP)<input type="number" min="0" step="1" inputmode="numeric" placeholder="Optional" value="${esc(color.oldPrice ?? "")}" data-color-old-price="${index}" aria-label="Old price for ${esc(color.name)} in EGP" /></label>` : ""}</div>`,
+      )
+      .join("");
+  box.oninput = (e) => {
+    const input = e.target.closest("[data-color-price], [data-color-old-price]");
+    if (!input) return;
+    const colorIndex = Number(
+      input.dataset.colorPrice ?? input.dataset.colorOldPrice,
+    );
+    const selectedColor = form.colors[colorIndex];
+    if (!selectedColor) return;
+    if (input.hasAttribute("data-color-price")) {
+      selectedColor.price = input.value;
+    } else {
+      selectedColor.oldPrice = input.value;
+    }
+  };
+}
+
 function drawFormChips() {
   renderChips(
     $("#c-cat"),
     cats.map((c) => ({ id: c.id, label: c.label })),
     form.cat,
-    (v) => {
+    async (v) => {
       form.cat = v;
       if (!typeTouched) $("#f-type").value = TYPE_BY_CAT[v] || "phone";
-      const list = APPLE_MODELS[v] || [];
-      if (list.length && !list.some((m) => m.name === form.model)) {
-        form.model = list[0].name;
+      await loadCategoryModels(v);
+      if (form.cat !== v) return;
+      const list = getCategoryModelNames(v);
+      if (list.length && !list.includes(form.model)) {
+        form.model = list[0];
         $("#f-name").value = form.model;
       }
       drawFormChips();
@@ -945,34 +1084,38 @@ function drawFormChips() {
     },
     { toggle: true },
   );
-  renderChips(
-    $("#c-storage"),
-    STORAGES.map((s) => ({ id: s, label: fmtStorage(s) })),
-    form.storages.map((s) => s.id),
-    (v) => {
-      const exists = form.storages.some((x) => x.id === v);
-      if (exists) {
-        form.storages = form.storages.filter((x) => x.id !== v);
-      } else {
-        const isFirst = form.storages.length === 0;
-        form.storages = [
-          ...form.storages,
-          {
-            id: v,
-            price: isFirst ? $("#f-price")?.value || "" : "",
-            oldPrice: isFirst ? $("#f-old-price")?.value || "" : "",
-          },
-        ];
-      }
-      syncMainPriceFromStorages();
-      drawFormChips();
-    },
-  );
+  if (form.cat !== "acc") {
+    renderChips(
+      $("#c-storage"),
+      STORAGES.map((s) => ({ id: s, label: fmtStorage(s) })),
+      form.storages.map((s) => s.id),
+      (v) => {
+        const exists = form.storages.some((x) => x.id === v);
+        if (exists) {
+          form.storages = form.storages.filter((x) => x.id !== v);
+        } else {
+          const isFirst = form.storages.length === 0;
+          form.storages = [
+            ...form.storages,
+            {
+              id: v,
+              price: isFirst ? $("#f-price")?.value || "" : "",
+              oldPrice: isFirst ? $("#f-old-price")?.value || "" : "",
+            },
+          ];
+        }
+        syncMainPriceFromStorages();
+        drawFormChips();
+      },
+    );
+  }
   renderStoragePrices();
+  renderColorPrices();
 }
 
-$("#model-btn").addEventListener("click", () => {
-  const options = (APPLE_MODELS[form.cat] || []).map((m) => m.name);
+$("#model-btn").addEventListener("click", async () => {
+  await loadCategoryModels(form.cat);
+  const options = getCategoryModelNames(form.cat);
   openPicker({
     title: "Device model",
     options,
@@ -985,13 +1128,150 @@ $("#model-btn").addEventListener("click", () => {
       if (!nameEl.value.trim() || nameEl.value.trim() === prevAuto)
         nameEl.value = v;
       const colors = getModelColors(v, form.cat);
-      form.colors = [{ name: colors[0].name, hex: colors[0].hex }];
+      form.colors = [{
+        name: colors[0].name,
+        hex: colors[0].hex,
+        price: colors[0].price ?? "",
+        oldPrice: colors[0].oldPrice ?? "",
+        image: colors[0].image || colors[0].images?.[0] || "",
+      }];
       form.color = { ...form.colors[0] };
       updateModelField();
+      updateCategoryModelSaveControl();
       renderModelColorsAndPhotos();
     },
   });
 });
+
+function normalizeCategoryModelName(name) {
+  return String(name || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function readLocalCategoryModels(category) {
+  try {
+    const saved = JSON.parse(localStorage.getItem("qss-category-models") || "{}");
+    return saved &&
+      typeof saved === "object" &&
+      !Array.isArray(saved) &&
+      Array.isArray(saved[category])
+      ? saved[category].filter((name) => typeof name === "string")
+      : [];
+  } catch (error) {
+    console.warn("Could not read locally saved category models.", error);
+    return [];
+  }
+}
+
+function writeLocalCategoryModels(category, names) {
+  const parsed = JSON.parse(localStorage.getItem("qss-category-models") || "{}");
+  const saved =
+    parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed
+      : {};
+  saved[category] = names;
+  localStorage.setItem("qss-category-models", JSON.stringify(saved));
+}
+
+async function loadCategoryModels(category) {
+  if (!category) return [];
+  const localNames = readLocalCategoryModels(category);
+  try {
+    const remoteNames = await store.getCategoryModels(category);
+    const names = [...remoteNames, ...localNames];
+    categoryModelCache.set(category, names);
+    return names;
+  } catch (error) {
+    console.warn(
+      `Could not load category models for "${category}"; using local fallback.`,
+      error,
+    );
+    categoryModelCache.set(category, localNames);
+    return localNames;
+  }
+}
+
+function getCategoryModelNames(category) {
+  const names = [
+    ...(APPLE_MODELS[category] || []).map((model) => model.name),
+    ...(categoryModelCache.get(category) || []),
+  ];
+  const unique = new Map();
+  names.forEach((name) => {
+    const normalized = normalizeCategoryModelName(name);
+    if (normalized && !unique.has(normalized)) {
+      unique.set(normalized, name.trim().replace(/\s+/g, " "));
+    }
+  });
+  return [...unique.values()].sort(QSSFormat.compareModelNames);
+}
+
+function updateCategoryModelSaveControl() {
+  const button = $("#save-category-model");
+  const status = $("#category-model-status");
+  if (!button || !status) return;
+  const name = (form.model || $("#f-name").value).trim().replace(/\s+/g, " ");
+  const key = normalizeCategoryModelName(name);
+  const exists =
+    key &&
+    getCategoryModelNames(form.cat).some(
+      (modelName) => normalizeCategoryModelName(modelName) === key,
+    );
+  button.disabled = !form.cat || !key || Boolean(exists);
+  status.textContent = exists ? "Already in category models" : "";
+}
+
+$("#save-category-model").addEventListener("click", async () => {
+  const category = form.cat;
+  const name = (form.model || $("#f-name").value).trim().replace(/\s+/g, " ");
+  if (!category || !name) return;
+  await loadCategoryModels(category);
+  if (
+    getCategoryModelNames(category).some(
+      (modelName) =>
+        normalizeCategoryModelName(modelName) ===
+        normalizeCategoryModelName(name),
+    )
+  ) {
+    updateCategoryModelSaveControl();
+    return;
+  }
+
+  const names = categoryModelCache.get(category) || [];
+  names.push(name);
+  categoryModelCache.set(category, names);
+  let savedRemotely = true;
+  try {
+    await store.saveCategoryModel(category, name);
+  } catch (error) {
+    savedRemotely = false;
+    console.warn(
+      `Could not save category model "${name}" to Supabase; using local fallback.`,
+      error,
+    );
+  }
+  try {
+    writeLocalCategoryModels(category, names);
+  } catch (error) {
+    if (!savedRemotely) {
+      names.pop();
+      categoryModelCache.set(category, names);
+      return toast("Could not save this category model locally.", true);
+    }
+    console.warn("Could not cache the saved category model locally.", error);
+  }
+
+  const options = getCategoryModelNames(category);
+  if (pickerState) {
+    pickerState.options = options;
+    drawPicker();
+  }
+  updateCategoryModelSaveControl();
+  $("#category-model-status").textContent = savedRemotely
+    ? "Saved to category models"
+    : "Saved locally (category_models unavailable)";
+});
+
+$("#f-name").addEventListener("input", updateCategoryModelSaveControl);
 
 /* إضافة لون جديد للموديل (Admin فقط) */
 $("#add-model-color-btn").addEventListener("click", () => {
@@ -1023,7 +1303,7 @@ $("#nc-save").addEventListener("click", async () => {
     }
   }
   if (!form.colors.some((c) => c.name.toLowerCase() === cName.toLowerCase())) {
-    form.colors.push({ name: cName, hex: cHex });
+    form.colors.push({ name: cName, hex: cHex, price: "", oldPrice: "" });
   }
   form.color = { name: cName, hex: cHex };
   $("#new-color-form").hidden = true;
@@ -1122,8 +1402,35 @@ function openModal(p, isDuplicate = false) {
   const initColors = getModelColors(form.model, form.cat);
   const rawColors = p ? extractProductColors(p) : [];
   form.colors = rawColors.length
-    ? rawColors.map((c) => ({ name: c.name, hex: c.hex }))
-    : [{ name: initColors[0].name, hex: initColors[0].hex }];
+    ? rawColors.map((c) => {
+        const hasColorPrice =
+          c.price != null && String(c.price).trim() !== "";
+        return {
+          ...c,
+          price:
+            hasColorPrice || form.cat !== "acc"
+              ? c.price ?? ""
+              : p?.price ?? "",
+          oldPrice:
+            QSSFormat.getColorOldPrice(
+              c,
+              form.cat === "acc" && !hasColorPrice ? p?.oldPrice : null,
+            ) ?? "",
+        };
+      })
+    : [{
+        name: initColors[0].name,
+        hex: initColors[0].hex,
+        price:
+          form.cat === "acc" && p
+            ? p.price ?? ""
+            : initColors[0].price ?? "",
+        oldPrice:
+          form.cat === "acc" && p
+            ? p.oldPrice ?? ""
+            : QSSFormat.getColorOldPrice(initColors[0], null) ?? "",
+        image: initColors[0].image || initColors[0].images?.[0] || "",
+      }];
   form.color = { ...form.colors[0] };
 
   form.condition =
@@ -1153,6 +1460,9 @@ function openModal(p, isDuplicate = false) {
 
   const taxCb = ensureTaxCheckbox();
   if (taxCb) taxCb.checked = p ? extractTaxIncluded(p) : false;
+  void loadCategoryModels(form.cat).then(() => {
+    updateCategoryModelSaveControl();
+  });
 
   drawFormChips();
   updateModelField();
@@ -1383,12 +1693,39 @@ $("#product-form").addEventListener("submit", async (e) => {
   if (!form.cat) return showErr("Please choose a category.");
   if (!name) return showErr("Please enter a product name.");
 
+  const modelColors = getModelColors(form.model, form.cat);
+  const colorsToSave = form.colors.length
+    ? form.colors
+    : form.cat === "acc"
+      ? []
+      : [{ name: form.color.name, hex: form.color.hex }];
+  const finalColors = colorsToSave.map((color) => {
+    const modelColor = modelColors.find(
+      (item) => item.name.toLowerCase() === color.name.toLowerCase(),
+    );
+    const colorPrice =
+      color.price != null &&
+      String(color.price).trim() !== "" &&
+      Number.isFinite(Number(color.price))
+        ? Number(color.price)
+        : null;
+    return {
+      name: color.name,
+      hex: color.hex,
+      image: color.image || modelColor?.images?.[0] || "",
+      price: colorPrice,
+      oldPrice: QSSFormat.getColorOldPrice(color, null),
+    };
+  });
+  const hasAccessoryColorPrices =
+    form.cat === "acc" && finalColors.length >= 1;
+
   let price = Number($("#f-price").value);
   const rawOld = $("#f-old-price").value.trim();
   let oldPrice = rawOld !== "" ? Number(rawOld) : null;
   let storageValue = "";
 
-  if (form.storages.length > 0) {
+  if (form.cat !== "acc" && form.storages.length > 0) {
     for (const st of form.storages) {
       const label = fmtStorage(st.id);
       const stPrice = Number(st.price);
@@ -1413,13 +1750,49 @@ $("#product-form").addEventListener("submit", async (e) => {
         : null;
     oldPrice = baseOld && baseOld > price ? baseOld : null;
     storageValue = serializeStorageList(form.storages);
-  } else {
+  } else if (!hasAccessoryColorPrices) {
     if ($("#f-price").value === "" || !(price >= 0))
       return showErr("Please enter a valid price.");
     if (oldPrice !== null && (!(oldPrice >= 0) || oldPrice <= price)) {
       return showErr(
         "Old price (Instead of) must be higher than the current price.",
       );
+    }
+  }
+
+  if (hasAccessoryColorPrices) {
+    for (const color of finalColors) {
+      if (!Number.isFinite(color.price) || color.price <= 0) {
+        return showErr(
+          `Please enter a valid positive price for ${color.name}.`,
+        );
+      }
+    }
+    const primaryPriceColor =
+      finalColors.find((color) =>
+        /black|أسود|اسود/i.test(String(color.name || "")),
+      ) || finalColors[0];
+    price = primaryPriceColor.price;
+    oldPrice = primaryPriceColor.oldPrice;
+  }
+
+  if (form.cat === "acc") {
+    for (const [index, color] of finalColors.entries()) {
+      const rawColorOldPrice =
+        form.colors[index]?.oldPrice ?? form.colors[index]?.old_price;
+      if (rawColorOldPrice != null && String(rawColorOldPrice).trim() !== "") {
+        const colorOldPrice = Number(rawColorOldPrice);
+        const colorPrice = color.price ?? price;
+        if (
+          !Number.isFinite(colorOldPrice) ||
+          colorOldPrice <= 0 ||
+          colorOldPrice <= colorPrice
+        ) {
+          return showErr(
+            `Old price for ${color.name} must be higher than its color price.`,
+          );
+        }
+      }
     }
   }
 
@@ -1430,12 +1803,10 @@ $("#product-form").addEventListener("submit", async (e) => {
       return showErr("Battery health must be between 1 and 100.");
   }
 
-  const finalColors = form.colors.length
-    ? form.colors.map((c) => ({ name: c.name, hex: c.hex }))
-    : [{ name: form.color.name, hex: form.color.hex }];
-  const primaryColor = finalColors[0];
+  const primaryColor = finalColors[0] || form.color;
   const isFeatured = $("#f-featured").checked;
-  const taxIncluded = $("#f-tax-included")?.checked || false;
+  const taxIncluded =
+    form.condition === "used" || $("#f-tax-included")?.checked || false;
 
   const old = editingId ? products.find((x) => x.id === editingId) : null;
   const p = {

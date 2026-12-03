@@ -34,10 +34,74 @@
   }
 
   function extractProductColors(product) {
-    return extractRawColors(product).map((color) => ({
-      name: color.name,
-      hex: color.hex || DEFAULT_SILVER.hex,
-    }));
+    return extractRawColors(product).map((color) => {
+      const rawOldPrice =
+        color.oldPrice != null && String(color.oldPrice).trim() !== ""
+          ? color.oldPrice
+          : color.old_price;
+      const oldPrice = Number(rawOldPrice);
+      return {
+        ...color,
+        name: color.name,
+        hex: color.hex || DEFAULT_SILVER.hex,
+        oldPrice:
+          rawOldPrice != null &&
+          String(rawOldPrice).trim() !== "" &&
+          Number.isFinite(oldPrice) &&
+          oldPrice > 0
+            ? oldPrice
+            : null,
+      };
+    });
+  }
+
+  function getColorPrice(color, fallbackPrice) {
+    const price = Number(color?.price);
+    if (
+      color?.price !== undefined &&
+      color.price !== null &&
+      String(color.price).trim() !== "" &&
+      Number.isFinite(price) &&
+      price >= 0
+    ) {
+      return price;
+    }
+    return Number(fallbackPrice) || 0;
+  }
+
+  function getColorOldPrice(color, fallbackOldPrice) {
+    const rawOldPrice =
+      color?.oldPrice != null && String(color.oldPrice).trim() !== ""
+        ? color.oldPrice
+        : color?.old_price;
+    const oldPrice = Number(rawOldPrice);
+    if (
+      rawOldPrice != null &&
+      String(rawOldPrice).trim() !== "" &&
+      Number.isFinite(oldPrice) &&
+      oldPrice > 0
+    ) {
+      return oldPrice;
+    }
+
+    const customPrice = Number(color?.price);
+    const hasCustomPrice =
+      color?.price != null &&
+      String(color.price).trim() !== "" &&
+      Number.isFinite(customPrice) &&
+      customPrice >= 0;
+    if (hasCustomPrice) return null;
+
+    const fallback = Number(fallbackOldPrice);
+    return Number.isFinite(fallback) && fallback > 0 ? fallback : null;
+  }
+
+  function getDefaultColorIndex(colors) {
+    if (!Array.isArray(colors) || !colors.length) return 0;
+    const blackIndex = colors.findIndex((color) =>
+      /black|أسود|اسود/i.test(String(color?.name || "")),
+    );
+    return blackIndex < 0 ? 0 : blackIndex;
   }
 
   function extractTaxIncluded(product) {
@@ -297,6 +361,9 @@
     parseRawColorObject,
     extractRawColors,
     extractProductColors,
+    getColorPrice,
+    getColorOldPrice,
+    getDefaultColorIndex,
     extractTaxIncluded,
     parseStoreStorages,
     parseAdminStorageList,

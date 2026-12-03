@@ -241,6 +241,69 @@ textarea {
 .toolbar input[type="text"] {
   flex: 1 1 220px;
 }
+.model-save-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-top: 0.55rem;
+}
+.model-save-row small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.color-prices {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.8rem;
+}
+.color-price-row {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(130px, 180px);
+  align-items: center;
+  gap: 0.65rem;
+}
+.color-prices.has-old-price .color-price-row {
+  grid-template-columns:
+    minmax(90px, 1fr) repeat(2, minmax(120px, 180px));
+}
+.color-price-field {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+.color-price-field input {
+  width: 100%;
+}
+.color-price-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  color: var(--text);
+  font-size: 0.82rem;
+}
+.color-price-name .cdot {
+  flex: 0 0 12px;
+}
+.color-price-row input {
+  padding: 0.5rem 0.65rem;
+  font-size: 0.82rem;
+}
+.color-prices-hint {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+@media (max-width: 600px) {
+  .color-prices.has-old-price .color-price-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .color-price-name {
+    grid-column: 1 / -1;
+  }
+}
 .generation-filter {
   margin: -0.25rem 0 1rem;
 }
@@ -486,6 +549,29 @@ td small {
 .form > * {
   min-width: 0;
 }
+.settings-panel {
+  max-width: 760px;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+}
+.settings-panel h2 {
+  margin-bottom: 0.5rem;
+}
+.settings-panel > p {
+  line-height: 1.55;
+}
+.settings-form {
+  padding: 1.2rem 0 0;
+}
+.settings-form label {
+  display: grid;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
 .grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -518,6 +604,12 @@ td small {
   width: 18px;
   height: 18px;
   accent-color: var(--accent);
+}
+.tax-lock-note {
+  flex-basis: 100%;
+  margin-left: 1.8rem;
+  color: var(--muted);
+  font-size: 0.72rem;
 }
 .modal-foot {
   display: flex;
