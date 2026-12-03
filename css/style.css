@@ -70,6 +70,13 @@ textarea,
   -webkit-tap-highlight-color: transparent;
 }
 
+html,
+*,
+*::before,
+*::after {
+  -webkit-tap-highlight-color: transparent;
+}
+
 html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
@@ -2114,7 +2121,7 @@ body.loading {
 }
 
 .sort-select:hover,
-.sort-select:focus {
+.sort-select:focus-visible {
   border-color: rgba(56, 189, 248, 0.55);
   background-color: rgba(255, 255, 255, 0.08);
 }
@@ -2131,7 +2138,7 @@ body.loading {
 }
 
 [data-theme="light"] .sort-select:hover,
-[data-theme="light"] .sort-select:focus {
+[data-theme="light"] .sort-select:focus-visible {
   border-color: rgba(14, 116, 144, 0.5);
   background-color: rgba(15, 23, 42, 0.07);
 }
