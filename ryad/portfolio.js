@@ -1,0 +1,174 @@
+(() => {
+  const translations = {
+    en: {
+      "document.title": "Ryad Mohamed — Founder of QSS Store",
+      "document.description":
+        "Ryad Mohamed founded QSS Store from the ground up to make buying inspected iPhones safer and simpler, and founded Zed, a clothing store.",
+      "nav.main": "Main navigation",
+      "nav.quick": "Quick navigation",
+      "nav.story": "Story",
+      "nav.ventures": "Ventures",
+      "nav.store": "QSS Store",
+      "brand.name": "Ryad Mohamed",
+      "language.switch": "Switch to Arabic",
+      "hero.photoLabel": "QSS STORE · ZED",
+      "hero.label": "Founder of QSS Store & Zed",
+      "hero.titleTop": "founder",
+      "hero.titleBottom": "ryad mohamed",
+      "hero.bio":
+        "I’m Ryad Mohamed, founder of QSS Store and Zed. After experiencing the frustration and risk of buying an iPhone myself, I built QSS Store from the ground up to spare customers the same uncertainty and offer inspected iPhones with a clear, reassuring experience.",
+      "hero.cta": "Start a conversation",
+      "hero.focus": "iPhone retail · Clothing",
+      "story.label": "Why I founded QSS Store",
+      "story.quote":
+        "I went through the frustration and risk of buying an iPhone myself. That’s why I founded and built QSS Store from the ground up: to spare customers the same uncertainty and wasted effort, with inspected iPhones, clear details, and a more reassuring experience.",
+      "story.signature": "Ryad Mohamed · Founder of QSS Store & Zed",
+      "ventures.label": "Two businesses",
+      "ventures.title": "Different worlds. One standard of care.",
+      "ventures.qssType": "Founder · iPhone retail",
+      "ventures.qssDescription":
+        "I founded and built QSS Store from the ground up to offer inspected, reliable iPhones with clear details and peace of mind.",
+      "ventures.qssLink": "Explore QSS Store",
+      "ventures.zedType": "Founder · Clothing store",
+      "ventures.zedDescription":
+        "Founded by Ryad, Zed is a clothing store built around quality apparel and a thoughtful customer experience.",
+      "ventures.zedFocus": "Quality apparel · Customer care",
+      "contact.label": "GET IN TOUCH",
+      "contact.title": "Let’s talk business.",
+      "contact.description":
+        "For QSS Store, Zed, or a new conversation—reach out directly.",
+      "contact.whatsapp": "WhatsApp",
+      "contact.phone": "01149765524",
+      "contact.instagram": "Instagram",
+      "contact.instagramAria": "Instagram profile @riaad_mohame9",
+      "contact.photoCaption": "Ryad Mohamed · QSS Store & Zed",
+      "footer.note": "Independent retail. Personal accountability.",
+    },
+    ar: {
+      "document.title": "رياض محمد — مؤسس QSS Store",
+      "document.description":
+        "رياض محمد مؤسس QSS Store، اللي بناه من الصفر عشان يسهّل شراء أجهزة آيفون مفحوصة بأمان ووضوح، ومؤسس Zed لمتجر الملابس.",
+      "nav.main": "القائمة الرئيسية",
+      "nav.quick": "روابط سريعة",
+      "nav.story": "الحكاية",
+      "nav.ventures": "المشاريع",
+      "nav.store": "متجر QSS",
+      "brand.name": "رياض محمد",
+      "language.switch": "حوّل للإنجليزي",
+      "hero.photoLabel": "QSS STORE · ZED",
+      "hero.label": "مؤسس QSS Store وZed",
+      "hero.titleTop": "المؤسس",
+      "hero.titleBottom": "رياض محمد",
+      "hero.bio":
+        "أنا رياض محمد، مؤسس QSS Store وZed. بعد ما عشت بنفسي حيرة ومخاطرة شراء الآيفون، بنيت QSS Store من الصفر عشان أوفّر على الناس نفس القلق والمخاطرة، وأقدملهم أجهزة مفحوصة وتجربة شراء واضحة ومريحة.",
+      "hero.cta": "خلّينا نتكلم",
+      "hero.focus": "بيع أجهزة آيفون · ملابس",
+      "story.label": "ليه أسست QSS Store",
+      "story.quote":
+        "عشت بنفسي حيرة ومخاطرة شراء الآيفون. عشان كده أسست وبنيت QSS Store من الصفر عشان أوفّر على الناس نفس القلق والمجهود الضايع، وأقدملهم أجهزة مفحوصة بمعلومات واضحة وتجربة شراء تطمّنهم.",
+      "story.signature": "رياض محمد · مؤسس QSS Store وZed",
+      "ventures.label": "مشروعين",
+      "ventures.title": "مجالين مختلفين واهتمام واحد بالعميل.",
+      "ventures.qssType": "مؤسس · بيع أجهزة الآيفون",
+      "ventures.qssDescription":
+        "أسست QSS Store وبنيته من الصفر عشان أقدّم أجهزة آيفون مفحوصة وموثوقة بمعلومات واضحة وراحة بال.",
+      "ventures.qssLink": "اكتشف QSS Store",
+      "ventures.zedType": "مؤسس · متجر ملابس",
+      "ventures.zedDescription":
+        "أسست Zed كمتجر ملابس بيركّز على جودة القطع وتجربة مريحة واهتمام حقيقي بالعميل.",
+      "ventures.zedFocus": "ملابس بجودة · اهتمام بالعميل",
+      "contact.label": "للتواصل المباشر",
+      "contact.title": "خلّينا نتكلم في الشغل.",
+      "contact.description":
+        "سواء بخصوص QSS Store أو Zed أو حابب تبدأ كلام جديد، تواصل معايا مباشرة.",
+      "contact.whatsapp": "WhatsApp",
+      "contact.phone": "01149765524",
+      "contact.instagram": "إنستغرام",
+      "contact.instagramAria": "حساب إنستغرام @riaad_mohame9",
+      "contact.photoCaption": "رياض محمد · QSS Store وZed",
+      "footer.note": "بيع بالتجزئة مستقل · مسؤولية مباشرة.",
+    },
+  };
+
+  const languageToggle = document.querySelector("#language-toggle");
+  const whatsappUrl = "https://wa.me/201149765524";
+  let language = "en";
+
+  try {
+    const savedLanguage = localStorage.getItem("ryad-portfolio-lang");
+    if (savedLanguage === "ar" || savedLanguage === "en") {
+      language = savedLanguage;
+    }
+  } catch (error) {
+    console.warn("Could not read the portfolio language preference.", error);
+  }
+
+  function translate(key) {
+    return translations[language][key] || translations.en[key] || key;
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+    document.title = translate("document.title");
+    document
+      .querySelector("[data-i18n-description]")
+      .setAttribute("content", translate("document.description"));
+
+    document.querySelectorAll("[data-i18n]").forEach((element) => {
+      element.textContent = translate(element.dataset.i18n);
+    });
+    document.querySelectorAll("[data-i18n-aria-label]").forEach((element) => {
+      element.setAttribute(
+        "aria-label",
+        translate(element.dataset.i18nAriaLabel),
+      );
+    });
+    document.querySelectorAll("[data-i18n-alt]").forEach((element) => {
+      element.alt = translate(element.dataset.i18nAlt);
+    });
+
+    document.querySelectorAll("[data-whatsapp-link]").forEach((link) => {
+      link.href = whatsappUrl;
+    });
+    languageToggle.textContent = language === "ar" ? "EN" : "عربي";
+  }
+
+  languageToggle.addEventListener("click", () => {
+    language = language === "en" ? "ar" : "en";
+    try {
+      localStorage.setItem("ryad-portfolio-lang", language);
+    } catch (error) {
+      console.warn("Could not save the portfolio language preference.", error);
+    }
+    applyLanguage();
+  });
+
+  const revealItems = document.querySelectorAll("[data-reveal]");
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+
+  if (reducedMotion || !("IntersectionObserver" in window)) {
+    revealItems.forEach((item) => item.classList.add("is-visible"));
+  } else {
+    const revealObserver = new IntersectionObserver(
+      (entries, observer) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.14 },
+    );
+
+    revealItems.forEach((item) => revealObserver.observe(item));
+  }
+
+  document.querySelectorAll("[data-current-year]").forEach((element) => {
+    element.textContent = String(new Date().getFullYear());
+  });
+
+  applyLanguage();
+})();
