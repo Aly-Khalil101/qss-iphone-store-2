@@ -736,6 +736,7 @@ body.loading {
   background-clip: text;
   color: transparent;
   padding-right: 0.16em;
+  height: 40px;
 }
 .hero .lead {
   margin-top: 1rem;
