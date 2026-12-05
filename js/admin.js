@@ -1446,6 +1446,7 @@ function openModal(p, isDuplicate = false) {
   $("#f-name").value = p?.name || form.model || "";
   $("#f-tag").value = p?.tag || "";
   $("#f-desc").value = p?.desc || "";
+  $("#f-desc-ar").value = p?.desc_ar || "";
   $("#f-price").value = p?.price ?? "";
   $("#f-old-price").value = p?.oldPrice > 0 ? p.oldPrice : "";
   $("#f-stock").value = p?.stock ?? 1;
@@ -1817,6 +1818,7 @@ $("#product-form").addEventListener("submit", async (e) => {
     name,
     tag: $("#f-tag").value.trim().toUpperCase(),
     desc: $("#f-desc").value.trim(),
+    desc_ar: $("#f-desc-ar").value.trim(),
     condition: form.condition,
     grade: form.condition !== "new" ? form.grade : "",
     badge: COND_LABEL[form.condition],

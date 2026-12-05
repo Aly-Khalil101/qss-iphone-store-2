@@ -195,6 +195,7 @@ window.store = {
     if (error) throw error;
     return (data || []).map((r) => ({
       ...r,
+      desc_ar: r.desc_ar || "",
       oldPrice: r.old_price ?? null,
     }));
   },
@@ -207,6 +208,7 @@ window.store = {
       name: p.name,
       tag: p.tag || "",
       desc: p.desc || "",
+      desc_ar: p.desc_ar || "",
       condition: p.condition || "new",
       grade: p.grade || "",
       storage: p.storage || "",

@@ -1659,6 +1659,12 @@ body.loading {
   height: 100%;
   object-fit: cover;
   border-radius: 10px;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+.cart-thumb img {
+  opacity: 0;
+  transition: opacity 0.28s ease;
 }
 .pm-thumb.active {
   border-color: var(--accent-text);
@@ -1867,7 +1873,12 @@ html[dir="rtl"] .pm-share-menu {
   --ph: calc(var(--cv-h, 340px) * 0.74);
   width: var(--ph);
   height: var(--ph);
-  aspect-ratio: auto;
+  aspect-ratio: 1 / 1;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--surface-2) 75%, transparent),
+    transparent 72%
+  );
 }
 .feat-visual .art.has-photo {
   --ph: clamp(260px, 36vw, 420px);
@@ -1877,6 +1888,18 @@ html[dir="rtl"] .pm-share-menu {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+.art img.is-loaded,
+.pm-thumb img.is-loaded,
+.cart-thumb img.is-loaded {
+  opacity: 1;
+}
+.art img.is-failed,
+.pm-thumb img.is-failed,
+.cart-thumb img.is-failed {
+  opacity: 1;
 }
 .feat-visual .art {
   height: clamp(260px, 36vw, 420px);
@@ -2363,6 +2386,14 @@ html[dir="rtl"] .pm-share-menu {
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art img,
+  .pm-thumb img,
+  .cart-thumb img {
+    transition: none;
+  }
 }
 
 .pm-thumb.active,

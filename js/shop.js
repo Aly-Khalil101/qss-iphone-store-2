@@ -24,6 +24,39 @@
     )
       ? u
       : "";
+  const artWithLoading = (product, loading) =>
+    artOf(product).replace(
+      /loading="(?:eager|lazy)"/,
+      `loading="${loading}"`,
+    );
+  const imageRevealSelector = ".art img, .pm-thumb img, .cart-thumb img";
+
+  function revealLoadedImages(root) {
+    const images = [];
+    if (root instanceof Element && root.matches(imageRevealSelector)) {
+      images.push(root);
+    }
+    images.push(...root.querySelectorAll(imageRevealSelector));
+    images.forEach((image) => {
+      if (image.complete) {
+        image.classList.add(image.naturalWidth > 0 ? "is-loaded" : "is-failed");
+      }
+    });
+  }
+
+  function handleImageLoad(event) {
+    const image = event.target;
+    if (
+      image instanceof HTMLImageElement &&
+      image.matches(imageRevealSelector)
+    ) {
+      image.classList.add(event.type === "load" ? "is-loaded" : "is-failed");
+    }
+  }
+
+  document.addEventListener("load", handleImageLoad, true);
+  document.addEventListener("error", handleImageLoad, true);
+
   const fmtStorage = (s) =>
     String(s || "")
       .replace(/(\d)(GB|TB)/i, "$1 $2")
@@ -205,6 +238,7 @@
       p.name,
       p.tag,
       p.desc,
+      p.desc_ar,
       p.model,
       ...colors.map((c) => c.name),
       ...storages.map((s) => s.label),
@@ -228,7 +262,8 @@
       image: primaryColor.image,
       name: esc(p.name),
       tag: esc(p.tag),
-      desc: esc(p.desc),
+      desc: esc(p.desc || ""),
+      desc_ar: esc(p.desc_ar || ""),
       model: esc(p.model),
       catLabel: catLabels[p.cat] || "",
       storages,
@@ -240,6 +275,12 @@
       stock: Number(p.stock) || 0,
       isSold: p.visible === false || (Number(p.stock) || 0) <= 0,
     };
+  }
+
+  function localizedProductDescription(product) {
+    return window.QSSI18n.getLang() === "ar"
+      ? product.desc_ar || product.desc || ""
+      : product.desc || product.desc_ar || "";
   }
 
   /* ---------- الحالة ---------- */
@@ -751,11 +792,12 @@
     </div>`;
   }
 
-  function cardHTML(p) {
+  function cardHTML(p, index) {
     const out = p.isSold;
     const low = !out && p.stock <= 3;
     const sel = getSelection(p);
     const activeArtProd = { ...p, image: sel.color.image };
+    const imageLoading = index < 4 ? "eager" : "lazy";
 
     const meta = [
       p.storages.length === 1
@@ -770,13 +812,13 @@
       <div class="card-visual" style="--c:${sel.color.hex}">
         ${out ? '<div class="sold-veil" aria-hidden="true"></div>' : ""}
         ${condBadge(p)}${batteryPill(p)}
-        <div class="art${sel.color.image ? " has-photo" : ""}">${artOf(activeArtProd)}</div>
+        <div class="art${sel.color.image ? " has-photo" : ""}">${artWithLoading(activeArtProd, imageLoading)}</div>
         <div class="card-title"><small>${p.tag}</small><h3>${p.name}</h3></div>
       </div>
       <div class="card-body">
         ${meta ? `<div class="metas">${meta}</div>` : ""}
         ${p.storages.length > 1 ? storageSelectorHTML(p, sel.storageIdx) : ""}
-        <p class="desc">${p.desc}</p>
+        <p class="desc">${localizedProductDescription(p)}</p>
         ${colorSelectorHTML(p, sel.colorIdx)}
         <div class="card-foot">
           <div class="card-price-wrap">${priceHTML(sel)}</div>
@@ -822,6 +864,7 @@
     const list = allItems.slice(startIndex, startIndex + PAGE_SIZE);
     const grid = $("#grid");
     grid.innerHTML = list.map(cardHTML).join("");
+    revealLoadedImages(grid);
     grid.hidden = list.length === 0;
     $("#empty-state").hidden = list.length > 0;
     const n = allItems.length;
@@ -980,7 +1023,7 @@
       <div class="feat-info">
         <span class="tag">${esc(t("product.featured"))} · ${p.tag}</span>
         <h2>${p.name}</h2>
-        <p>${p.desc}</p>
+        <p>${localizedProductDescription(p)}</p>
         <div class="chips">${p.battery ? `<span class="bat inline" data-lvl="${batteryLevel(p.battery)}">${batteryIcon(p.battery)}<b>${p.battery}%</b></span>` : ""}${p.condition !== "used" ? `<span class="cond-chip">${esc(t(`condition.${p.condition}`))}</span>` : ""}${chips}</div>
         ${p.storages.length > 1 ? `<div style="margin-top:.9rem">${storageSelectorHTML(p, sel.storageIdx)}</div>` : ""}
         <div style="margin-top:.85rem">${colorSelectorHTML(p, sel.colorIdx)}</div>
@@ -992,9 +1035,10 @@
       </div>
       <div class="feat-visual card-visual-f" style="--c:${sel.color.hex}">
         <div class="glow"></div>
-        <div class="art${sel.color.image ? " has-photo" : ""}">${artOf({ ...p, image: sel.color.image })}</div>
+        <div class="art${sel.color.image ? " has-photo" : ""}">${artWithLoading({ ...p, image: sel.color.image }, "eager")}</div>
       </div>
     </div>`;
+    revealLoadedImages($("#featured"));
   }
 
   /* ---------- بناء شريط صور الزوايا للون المختار ---------- */
@@ -1005,7 +1049,7 @@
       ${gallery
         .map(
           (src, idx) =>
-            `<button type="button" class="pm-thumb${idx === 0 ? " active" : ""}" data-src="${src}" aria-label="${esc(t("product.angle", { count: idx + 1 }))}"><img src="${src}" alt="${esc(t("product.viewAlt", { name: p.name, count: idx + 1 }))}" /></button>`,
+            `<button type="button" class="pm-thumb${idx === 0 ? " active" : ""}" data-src="${src}" aria-label="${esc(t("product.angle", { count: idx + 1 }))}"><img src="${src}" alt="${esc(t("product.viewAlt", { name: p.name, count: idx + 1 }))}" loading="lazy" decoding="async" /></button>`,
         )
         .join("")}
     </div>`;
@@ -1052,7 +1096,7 @@
         <div id="pm-stage" class="pm-stage${out ? " sold-out" : ""}" style="--c:${c.hex}">
           ${out ? '<div class="sold-veil" aria-hidden="true"></div>' : ""}
           <div class="glow"></div>
-          <div id="pm-art" class="art${c.image ? " has-photo" : ""}">${artOf({ ...p, image: c.image })}</div>
+          <div id="pm-art" class="art${c.image ? " has-photo" : ""}">${artWithLoading({ ...p, image: c.image }, "eager")}</div>
         </div>
         <div id="pm-thumbs-wrap">${buildThumbsHTML(p, c)}</div>
       </div>
@@ -1071,7 +1115,7 @@
 
         ${p.tag ? `<small class="pm-tag">${p.tag}</small>` : ""}
         <h2 id="pm-title">${p.name}</h2>
-        <p class="pm-desc">${p.desc || esc(t("product.defaultDescription"))}</p>
+        <p class="pm-desc">${localizedProductDescription(p) || esc(t("product.defaultDescription"))}</p>
 
         <div class="pm-specs">${specsHTML}</div>
 
@@ -1143,6 +1187,7 @@
       </div>
     `;
 
+    revealLoadedImages($("#pm-body"));
     clearTimeout(modalCloseTimer);
     modal.hidden = false;
     modal.classList.remove("is-closing");
@@ -1225,7 +1270,8 @@
     );
     const artBox = $("#pm-art");
     artBox.className = "art has-photo";
-    artBox.innerHTML = `<img src="${thumb.dataset.src}" alt="${p.name}" />`;
+    artBox.innerHTML = `<img src="${thumb.dataset.src}" alt="${p.name}" loading="eager" decoding="async" />`;
+    revealLoadedImages(artBox);
   });
 
   $("#pm-body")?.addEventListener("click", async (event) => {
@@ -1334,7 +1380,8 @@
         const art = $(".art", container);
         if (art) {
           art.className = `art${chosenColor.image ? " has-photo" : ""}`;
-          art.innerHTML = artOf({ ...p, image: chosenColor.image });
+          art.innerHTML = artWithLoading({ ...p, image: chosenColor.image }, "eager");
+          revealLoadedImages(art);
         }
         const priceWrap = $(
           ".card-price-wrap, .feat-price-wrap, #pm-price-wrap",
@@ -1349,10 +1396,14 @@
         const pmArt = $("#pm-art");
         if (pmArt) {
           pmArt.className = `art${chosenColor.image ? " has-photo" : ""}`;
-          pmArt.innerHTML = artOf({ ...p, image: chosenColor.image });
+          pmArt.innerHTML = artWithLoading({ ...p, image: chosenColor.image }, "eager");
+          revealLoadedImages(pmArt);
         }
         const thumbsWrap = $("#pm-thumbs-wrap");
-        if (thumbsWrap) thumbsWrap.innerHTML = buildThumbsHTML(p, chosenColor);
+        if (thumbsWrap) {
+          thumbsWrap.innerHTML = buildThumbsHTML(p, chosenColor);
+          revealLoadedImages(thumbsWrap);
+        }
       }
       return;
     }
@@ -1431,7 +1482,7 @@
     const fullColor =
       p.colors.find((c) => c.name === colorObj?.name) || p.colors[0];
     if (fullColor?.image)
-      return `<img src="${fullColor.image}" alt="${p.name}" decoding="async" />`;
+      return `<img src="${fullColor.image}" alt="${p.name}" loading="lazy" decoding="async" />`;
     return ART[p.type] || ART.phone;
   }
 
@@ -1467,6 +1518,7 @@
         })
         .join("");
     }
+    revealLoadedImages(box);
     const total = cart.reduce(
       (s, it) => s + (it.price ?? byId(it.id).price) * it.qty,
       0,

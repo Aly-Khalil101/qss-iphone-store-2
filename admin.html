@@ -355,13 +355,24 @@
                 placeholder="BEST VALUE"
             /></label>
           </div>
-          <label
-            >Description<textarea
-              id="f-desc"
-              rows="2"
-              maxlength="320"
-            ></textarea>
-          </label>
+          <div class="grid2">
+            <label
+              >Description<textarea
+                id="f-desc"
+                rows="2"
+                maxlength="320"
+              ></textarea>
+            </label>
+            <label
+              >Arabic Description (desc_ar)<textarea
+                id="f-desc-ar"
+                rows="2"
+                maxlength="320"
+                lang="ar"
+                dir="rtl"
+              ></textarea>
+            </label>
+          </div>
 
           <div class="field">
             <span class="lbl">Condition</span>
@@ -514,8 +525,8 @@
     <script src="js/products.js"></script>
     <script src="js/art.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
-    <script src="js/data.js"></script>
+    <script src="js/data.js?v=20261205c"></script>
     <script src="js/format-helpers.js"></script>
-    <script src="js/admin.js"></script>
+    <script src="js/admin.js?v=20261205c"></script>
   </body>
 </html>
