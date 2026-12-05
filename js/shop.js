@@ -1633,7 +1633,25 @@
     const text = buildWhatsAppOrderMessage();
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
     const win = window.open(url, "_blank", "noopener,noreferrer");
-    if (!win) window.location.href = url;
+    cart = [];
+    saveCart();
+    renderCart();
+    toast(t("toast.checkoutSent"));
+
+    if (win) {
+      openCart(false);
+    } else {
+      openCart(false, true);
+      const state =
+        window.history.state && typeof window.history.state === "object"
+          ? { ...window.history.state }
+          : {};
+      if (state.qssOverlay === "cart") {
+        delete state.qssOverlay;
+        window.history.replaceState(state, "");
+      }
+      window.location.href = url;
+    }
   });
 
   /* ---------- Add to cart + الطيران للسلة ---------- */
