@@ -722,21 +722,32 @@ body.loading {
   color: var(--accent-text);
 }
 .hero h1 {
+  width: 100%;
+  max-width: 23ch;
   margin-top: 0.75rem;
-  font-size: clamp(2.3rem, 7.2vw, 5rem);
+  font-size: clamp(2.25rem, 6vw, 5rem);
   font-weight: 900;
-  line-height: 1.04;
+  line-height: 1.08;
   letter-spacing: -0.035em;
 }
+.hero h1 .hero-kicker,
 .hero h1 em {
-  display: inline-block;
+  display: block;
+}
+
+.hero h1 em {
+  max-width: 100%;
+  height: auto;
+  padding-inline-end: 0.16em;
   font-style: italic;
+  line-height: inherit;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
   background: var(--h-grad);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  padding-right: 0.16em;
-  height: 40px;
 }
 .hero .lead {
   margin-top: 1rem;
@@ -1330,10 +1341,82 @@ body.loading {
 }
 .site-footer {
   margin-top: 4rem;
-  padding: 2rem 0 3rem;
+  padding: 1.25rem 0 1.5rem;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
+}
+.site-footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.footer-separator {
+  color: var(--muted);
+  opacity: 0.6;
+}
+.footer-copyright,
+.footer-credit {
+  margin: 0;
+}
+.footer-credit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+.footer-developer-link {
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    text-decoration-color 0.18s ease;
+}
+.footer-developer-link::after {
+  content: "↗";
+  display: inline-block;
+  margin-inline-start: 0.25rem;
+  text-decoration: none;
+  transition: transform 0.18s ease;
+}
+.footer-developer-link:hover,
+.footer-developer-link:active {
+  color: var(--accent);
+}
+.footer-developer-link:hover::after {
+  transform: translate(2px, -2px);
+}
+.footer-developer-link:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--accent-text);
+  outline-offset: 4px;
+  color: var(--accent);
+}
+html[dir="rtl"] .footer-developer-link:hover::after {
+  transform: translate(-2px, -2px);
+}
+
+@media (max-width: 639px) {
+  .site-footer {
+    margin-top: 3rem;
+    padding-block: 1.25rem calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  .site-footer-inner {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.5rem;
+    text-align: center;
+  }
+
+  .footer-separator {
+    display: none;
+  }
 }
 
 /* =========================================

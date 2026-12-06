@@ -637,11 +637,62 @@ html[dir="rtl"] .contact-link:hover .contact-link-icon {
   min-height: 74px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
   border-top: 1px solid var(--line);
   color: #777;
   font-size: 0.65rem;
+}
+
+.bottomline > span,
+.bottomline > p {
+  margin: 0;
+}
+
+.footer-credit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  color: var(--body);
+}
+
+.footer-developer-link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+
+.footer-developer-link::after {
+  display: inline-block;
+  margin-inline-start: 0.25rem;
+  content: "↗";
+  text-decoration: none;
+  transition: transform 180ms ease;
+}
+
+.footer-developer-link:hover {
+  color: #ffad68;
+}
+
+.footer-developer-link:hover::after {
+  transform: translate(2px, -2px);
+}
+
+.footer-developer-link:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  color: #ffad68;
+}
+
+html[dir="rtl"] .footer-developer-link:hover::after {
+  transform: translate(-2px, -2px);
 }
 
 [data-reveal] {
@@ -827,10 +878,12 @@ html[dir="rtl"] .contact-copy h2 {
   }
 
   .bottomline {
-    align-items: flex-start;
     flex-direction: column;
+    gap: 8px;
+    align-items: center;
     justify-content: center;
-    padding-block: 18px;
+    padding-block: 20px;
+    text-align: center;
   }
 }
 

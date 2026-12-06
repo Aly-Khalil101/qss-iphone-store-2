@@ -43,6 +43,9 @@
       "contact.instagramAria": "Instagram profile @riaad_mohame9",
       "contact.photoCaption": "Ryad Mohamed · QSS Store & Zed",
       "footer.note": "Independent retail. Personal accountability.",
+      "footer.developedBy": "Developed by ",
+      "footer.developerName": "Aly Khalil",
+      "footer.developerAria": "Contact Aly Khalil on WhatsApp",
     },
     ar: {
       "document.title": "رياض محمد — مؤسس QSS Store",
@@ -87,6 +90,9 @@
       "contact.instagramAria": "حساب إنستغرام @riaad_mohame9",
       "contact.photoCaption": "رياض محمد · QSS Store وZed",
       "footer.note": "بيع بالتجزئة مستقل · مسؤولية مباشرة.",
+      "footer.developedBy": "تصميم وتطوير: ",
+      "footer.developerName": "علي خليل",
+      "footer.developerAria": "تواصل مع علي خليل على واتساب",
     },
   };
 

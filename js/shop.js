@@ -398,6 +398,11 @@
 
   function stripProductQueryParams() {
     const url = new URL(window.location.href);
+    const hasProductParams = ["product", "color", "storage"].some((key) =>
+      url.searchParams.has(key),
+    );
+    if (!hasProductParams) return;
+
     url.searchParams.delete("product");
     url.searchParams.delete("color");
     url.searchParams.delete("storage");
@@ -474,6 +479,7 @@
       ? PRODUCTS.find((product) => String(product.id) === String(productId))
       : null;
     if (!p) {
+      stripProductQueryParams();
       if ($("#product-modal").hidden) document.body.style.overflow = "";
       return;
     }
@@ -497,13 +503,9 @@
     }
     selectedState.set(String(p.id), selection);
     modalOpenedFromProductUrl = true;
-    const cleanUrl = window.location.pathname + window.location.hash;
-    window.history.replaceState({ qssPage: 1 }, "", cleanUrl);
-    window.history.pushState(
-      { qssPage: 1, qssOverlay: "product" },
-      "",
-      cleanUrl,
-    );
+    stripProductQueryParams();
+    replacePageHistory(1);
+    pushOverlayHistory("product");
     openProductModal(p.id, true);
   }
 
