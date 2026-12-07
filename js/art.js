@@ -56,7 +56,12 @@ const ART = {
 
 function artOf(p) {
   if (p && p.image) {
-    return `<img src="${p.image}" alt="${p.name || ""}" loading="lazy" decoding="async" />`;
+    const image = window.store?.safeImageUrl(p.image);
+    if (image) {
+      const escapedImage = window.store.escapeHTML(image);
+      const escapedName = window.store.escapeHTML(p.rawName ?? p.name ?? "");
+      return `<img src="${escapedImage}" alt="${escapedName}" loading="lazy" decoding="async" />`;
+    }
   }
   const key = p?.type === "labtop" ? "laptop" : p?.type;
   return ART[key] || ART.phone;

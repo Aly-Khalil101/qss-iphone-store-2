@@ -12,12 +12,7 @@ const esc = (v) =>
       ],
   );
 const money = (n) => new Intl.NumberFormat("en-US").format(n) + " " + CURRENCY;
-const safeImg = (u) =>
-  /^(data:image\/(png|jpe?g|webp|gif);base64,|https:\/\/|\.{0,2}\/)/i.test(
-    u || "",
-  )
-    ? u
-    : "";
+const safeImg = (url) => store.safeImageUrl(url);
 
 const TYPE_BY_CAT = {
   iphone: "phone",
@@ -83,9 +78,9 @@ const form = {
 };
 
 const hasAdminPermissions = () =>
-  user?.role === "admin" || user?.role === "owner";
+  user?.role === "admin";
 const canDeleteProducts = () =>
-  ["admin", "owner", "editor"].includes(user?.role);
+  ["admin", "editor"].includes(user?.role);
 const can = {
   delete: canDeleteProducts,
   categories: hasAdminPermissions,
@@ -254,10 +249,18 @@ function showLogin() {
   resetPasswordVisibility();
   $("#modal").hidden = true;
   $("#picker").hidden = true;
+  pickerState = null;
   document.body.style.overflow = "";
 }
 
 async function showApp() {
+  if (!["admin", "editor"].includes(user?.role)) {
+    user = null;
+    resetAdminHistory();
+    showLogin();
+    return;
+  }
+
   $("#login").hidden = true;
   $("#app").hidden = false;
   $("#who-email").textContent = user.email;
@@ -288,6 +291,22 @@ $("#login-form").addEventListener("submit", async (e) => {
       $("#l-pass").value,
     );
     const role = await store.getRole();
+    if (!["admin", "editor"].includes(role)) {
+      user = null;
+      try {
+        await store.logout();
+      } catch (logoutError) {
+        console.warn(
+          "Could not clear the unauthorized Admin session.",
+          logoutError,
+        );
+      }
+      resetAdminHistory();
+      showLogin();
+      err.textContent = "This account does not have Admin or Editor access.";
+      err.hidden = false;
+      return;
+    }
     user = { email: authUser.email, role };
     $("#l-pass").value = "";
     resetPasswordVisibility();
@@ -310,12 +329,21 @@ $("#login-form").addEventListener("reset", resetPasswordVisibility);
 $("#logout").addEventListener("click", async () => {
   try {
     await store.logout();
-    user = null;
-    resetAdminHistory();
-    showLogin();
+    handleSignedOut();
   } catch (ex) {
     toast(ex.message || "Sign out failed", true);
   }
+});
+
+function handleSignedOut() {
+  if ($("#app").hidden) return;
+  user = null;
+  resetAdminHistory();
+  showLogin();
+}
+
+store.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT" || session === null) handleSignedOut();
 });
 
 async function refresh() {
@@ -587,7 +615,7 @@ function renderProducts() {
       const taxIncluded = cond === "used" || extractTaxIncluded(p);
 
       return `<tr data-id="${esc(p.id)}">
-        <td><div class="thumb" style="--c:${esc(c.hex)}">${artOf({ ...p, name: esc(p.name), image: thumbImg })}</div></td>
+        <td><div class="thumb" style="--c:${esc(c.hex)}">${artOf({ ...p, image: thumbImg })}</div></td>
         <td><strong>${esc(p.name)}</strong>
           <div class="meta-line">
             <span class="cond ${cond}">${COND_LABEL[cond] || "New"}${gradeTag}</span>
@@ -720,7 +748,7 @@ function renderModelsLibrary() {
                       ? `<div class="real-grid">${c.images
                           .map(
                             (src, idx) => `<div class="real-item">
-                              <img src="${safeImg(src)}" alt="" />
+                              <img src="${esc(safeImg(src))}" alt="" />
                               <button type="button" data-lib-del="${idx}" data-lib-color="${esc(c.name)}" aria-label="Remove">✕</button>
                             </div>`,
                           )
@@ -1122,7 +1150,7 @@ function renderModelColorsAndPhotos() {
   $("#mps-list").innerHTML = imgs
     .map(
       (src, idx) => `<div class="real-item">
-        <img src="${safeImg(src)}" alt="" />
+        <img src="${esc(safeImg(src))}" alt="" />
         ${isAdmin ? `<button type="button" data-del-mphoto="${idx}" aria-label="Remove photo">✕</button>` : ""}
       </div>`,
     )
@@ -2053,9 +2081,11 @@ $("#cats-body").addEventListener("click", async (e) => {
     const session = await store.getSession();
     if (session?.user) {
       const role = await store.getRole();
-      user = { email: session.user.email, role };
-      await showApp();
-      return;
+      if (["admin", "editor"].includes(role)) {
+        user = { email: session.user.email, role };
+        await showApp();
+        return;
+      }
     }
   } catch (e) {
     console.error(e);

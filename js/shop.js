@@ -18,14 +18,11 @@
     );
   const money = (n) =>
     new Intl.NumberFormat("en-US").format(n) + " " + CURRENCY;
-  const safeImg = (u) =>
-    /^(data:image\/(png|jpe?g|webp|gif);base64,|https:\/\/|\.{0,2}\/)/i.test(
-      u || "",
-    )
-      ? u
-      : "";
+  const safeImg = (url) => store.safeImageUrl(url);
+  const productIdElements = (id) =>
+    $$("[data-id]").filter((element) => element.dataset.id === String(id));
   const artWithLoading = (product, loading) =>
-    artOf(product).replace(
+    artOf({ ...product, name: product.rawName ?? product.name }).replace(
       /loading="(?:eager|lazy)"/,
       `loading="${loading}"`,
     );
@@ -252,6 +249,7 @@
 
     return {
       ...p,
+      rawName: p.name,
       condition,
       grade,
       battery,
@@ -742,7 +740,7 @@
       ${p.colors
         .map(
           (c, idx) =>
-            `<button type="button" class="v-swatch${idx === selectedIdx ? " active" : ""}" data-pick-color="${idx}" data-id="${p.id}" aria-pressed="${idx === selectedIdx}" title="${c.name}">
+            `<button type="button" class="v-swatch${idx === selectedIdx ? " active" : ""}" data-pick-color="${idx}" data-id="${esc(p.id)}" aria-pressed="${idx === selectedIdx}" title="${c.name}">
               <span class="color-dot" style="--sw:${c.hex}"></span>
               <span class="swatch-name">${c.name}</span>
             </button>`,
@@ -760,7 +758,7 @@
       ${p.storages
         .map(
           (st, idx) =>
-            `<button type="button" class="v-storage${idx === selectedIdx ? " active" : ""}" data-pick-storage="${idx}" data-id="${p.id}" aria-pressed="${idx === selectedIdx}">${st.label}</button>`,
+            `<button type="button" class="v-storage${idx === selectedIdx ? " active" : ""}" data-pick-storage="${idx}" data-id="${esc(p.id)}" aria-pressed="${idx === selectedIdx}">${st.label}</button>`,
         )
         .join("")}
     </div>`;
@@ -810,7 +808,7 @@
         : "",
     ].join("");
 
-    return `<article class="card reveal${out ? " sold-out" : ""}" data-id="${p.id}">
+    return `<article class="card reveal${out ? " sold-out" : ""}" data-id="${esc(p.id)}">
       <div class="card-visual" style="--c:${sel.color.hex}">
         ${out ? '<div class="sold-veil" aria-hidden="true"></div>' : ""}
         ${condBadge(p)}${batteryPill(p)}
@@ -824,7 +822,7 @@
         ${colorSelectorHTML(p, sel.colorIdx)}
         <div class="card-foot">
           <div class="card-price-wrap">${priceHTML(sel)}</div>
-          <button class="btn-pill add" data-id="${p.id}" ${out ? "disabled" : ""}>${esc(t(out ? "product.soldOut" : "product.addToCart"))}</button>
+          <button class="btn-pill add" data-id="${esc(p.id)}" ${out ? "disabled" : ""}>${esc(t(out ? "product.soldOut" : "product.addToCart"))}</button>
         </div>
       </div>
     </article>`;
@@ -1021,7 +1019,7 @@
       .filter(Boolean)
       .map((s) => `<span>${s}</span>`)
       .join("");
-    $("#featured").innerHTML = `<div class="feat-card reveal" data-id="${p.id}">
+    $("#featured").innerHTML = `<div class="feat-card reveal" data-id="${esc(p.id)}">
       <div class="feat-info">
         <span class="tag">${esc(t("product.featured"))} · ${p.tag}</span>
         <h2>${p.name}</h2>
@@ -1031,8 +1029,8 @@
         <div style="margin-top:.85rem">${colorSelectorHTML(p, sel.colorIdx)}</div>
         <div class="feat-buy">
           <div class="feat-price-wrap">${priceHTML(sel)}</div>
-          <button class="btn-pill add" data-id="${p.id}" ${out ? "disabled" : ""}>${esc(t(out ? "product.soldOut" : "product.addToCart"))}</button>
-          <button class="btn-pill btn-ghost details-btn" type="button" data-id="${p.id}">${esc(t("product.viewDetails"))}</button>
+          <button class="btn-pill add" data-id="${esc(p.id)}" ${out ? "disabled" : ""}>${esc(t(out ? "product.soldOut" : "product.addToCart"))}</button>
+          <button class="btn-pill btn-ghost details-btn" type="button" data-id="${esc(p.id)}">${esc(t("product.viewDetails"))}</button>
         </div>
       </div>
       <div class="feat-visual card-visual-f" style="--c:${sel.color.hex}">
@@ -1045,13 +1043,13 @@
 
   /* ---------- بناء شريط صور الزوايا للون المختار ---------- */
   function buildThumbsHTML(p, colorObj) {
-    const gallery = colorObj?.gallery || [];
+    const gallery = (colorObj?.gallery || []).map(safeImg).filter(Boolean);
     if (gallery.length <= 1) return "";
     return `<div class="pm-thumbs" role="tablist" aria-label="${esc(t("product.deviceViews"))}">
       ${gallery
         .map(
           (src, idx) =>
-            `<button type="button" class="pm-thumb${idx === 0 ? " active" : ""}" data-src="${src}" aria-label="${esc(t("product.angle", { count: idx + 1 }))}"><img src="${src}" alt="${esc(t("product.viewAlt", { name: p.name, count: idx + 1 }))}" loading="lazy" decoding="async" /></button>`,
+            `<button type="button" class="pm-thumb${idx === 0 ? " active" : ""}" data-src="${esc(src)}" aria-label="${esc(t("product.angle", { count: idx + 1 }))}"><img src="${esc(src)}" alt="${esc(t("product.viewAlt", { name: p.name, count: idx + 1 }))}" loading="lazy" decoding="async" /></button>`,
         )
         .join("")}
     </div>`;
@@ -1103,7 +1101,7 @@
         <div id="pm-thumbs-wrap">${buildThumbsHTML(p, c)}</div>
       </div>
 
-      <div class="pm-info" data-id="${p.id}">
+      <div class="pm-info" data-id="${esc(p.id)}">
         <div class="pm-top-badges">
           ${
             out
@@ -1181,7 +1179,7 @@
                 </button>
               </div>
             </div>
-            <button class="btn-pill add" data-id="${p.id}" ${out ? "disabled" : ""}>
+            <button class="btn-pill add" data-id="${esc(p.id)}" ${out ? "disabled" : ""}>
               ${esc(t(out ? "product.soldOut" : "product.addToCart"))}
             </button>
           </div>
@@ -1272,7 +1270,9 @@
     );
     const artBox = $("#pm-art");
     artBox.className = "art has-photo";
-    artBox.innerHTML = `<img src="${thumb.dataset.src}" alt="${p.name}" loading="eager" decoding="async" />`;
+    const imageSrc = safeImg(thumb.dataset.src);
+    if (!imageSrc) return;
+    artBox.innerHTML = `<img src="${esc(imageSrc)}" alt="${p.name}" loading="eager" decoding="async" />`;
     revealLoadedImages(artBox);
   });
 
@@ -1371,7 +1371,7 @@
       const chosenColor = p.colors[nextIdx];
       const nextSelection = getSelection(p);
 
-      $$(`[data-id="${p.id}"]`).forEach((container) => {
+      productIdElements(p.id).forEach((container) => {
         $$("[data-pick-color]", container).forEach((b) => {
           const isAct = Number(b.dataset.pickColor) === nextIdx;
           b.classList.toggle("active", isAct);
@@ -1421,7 +1421,7 @@
       selectedState.set(String(id), { ...prev, storageIdx: nextIdx });
       const nextSel = getSelection(p);
 
-      $$(`[data-id="${p.id}"]`).forEach((container) => {
+      productIdElements(p.id).forEach((container) => {
         $$("[data-pick-storage]", container).forEach((b) => {
           const isAct = Number(b.dataset.pickStorage) === nextIdx;
           b.classList.toggle("active", isAct);
@@ -1483,8 +1483,9 @@
   function cartThumbHTML(p, colorObj) {
     const fullColor =
       p.colors.find((c) => c.name === colorObj?.name) || p.colors[0];
-    if (fullColor?.image)
-      return `<img src="${fullColor.image}" alt="${p.name}" loading="lazy" decoding="async" />`;
+    const image = safeImg(fullColor?.image);
+    if (image)
+      return `<img src="${esc(image)}" alt="${p.name}" loading="lazy" decoding="async" />`;
     return ART[p.type] || ART.phone;
   }
 
@@ -1506,7 +1507,7 @@
             .filter(Boolean)
             .join(" · ");
           const maxReached = totalInCartForProduct(p.id) >= p.stock;
-          return `<div class="cart-item" data-idx="${idx}" data-id="${p.id}">
+          return `<div class="cart-item" data-idx="${idx}" data-id="${esc(p.id)}">
             <div class="cart-thumb" style="--c:${c.hex}">${cartThumbHTML(p, c)}</div>
             <div>
               <div class="ci-name">${p.name}</div>

@@ -34,7 +34,50 @@ function cacheStoreSettings(settings) {
   localStorage.setItem(STORE_SETTINGS_KEY, JSON.stringify(settings));
 }
 
+function escapeHTML(value) {
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[character],
+  );
+}
+
+function safeImageUrl(value) {
+  const input = String(value ?? "").trim();
+  if (!input) return "";
+
+  try {
+    if (/^https:\/\//i.test(input)) {
+      const url = new URL(input);
+      if (url.protocol !== "https:" || url.username || url.password) return "";
+      return url.href;
+    }
+
+    if (
+      /^[a-z][a-z\d+.-]*:/i.test(input) ||
+      input.startsWith("//") ||
+      input.startsWith("\\")
+    ) {
+      return "";
+    }
+
+    const url = new URL(input, window.location.href);
+    if (url.origin !== window.location.origin) return "";
+    return input;
+  } catch {
+    return "";
+  }
+}
+
 window.store = {
+  escapeHTML,
+  safeImageUrl,
   /* ---------- 1. تسجيل الدخول والصلاحيات ---------- */
   async login(email, password) {
     const { data, error } = await sb.auth.signInWithPassword({
@@ -55,10 +98,30 @@ window.store = {
     return data?.session || null;
   },
 
+  onAuthStateChange(callback) {
+    return sb.auth.onAuthStateChange(callback).data.subscription;
+  },
+
   async getRole() {
-    const { data } = await sb.auth.getUser();
-    const role = data?.user?.app_metadata?.role;
-    return role === "admin" || role === "owner" ? role : "editor";
+    try {
+      const { data, error } = await sb.auth.getUser();
+      if (error) {
+        console.error(
+          "Could not resolve the authenticated user's role.",
+          error,
+        );
+        return null;
+      }
+
+      const role = data?.user?.app_metadata?.role;
+      return role === "admin" || role === "editor" ? role : null;
+    } catch (error) {
+      console.error(
+        "Could not resolve the authenticated user's role.",
+        error,
+      );
+      return null;
+    }
   },
 
   async getStoreSettings() {
