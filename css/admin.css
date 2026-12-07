@@ -121,6 +121,61 @@ select:focus,
 textarea:focus {
   border-color: var(--ice);
 }
+
+.password-field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.password-input-wrap {
+  position: relative;
+}
+
+#l-pass {
+  padding-inline-end: 3.25rem;
+}
+
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
+.password-toggle {
+  position: absolute;
+  inset-inline-end: 0.55rem;
+  top: 50%;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease;
+}
+
+.password-toggle:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 2px;
+  color: var(--text);
+}
+
+.password-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
 select option {
   background: #0a1a3a;
   color: #fff;

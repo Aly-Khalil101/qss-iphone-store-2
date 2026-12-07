@@ -231,9 +231,27 @@ function resolveProductThumb(p) {
 }
 
 /* ---------- تسجيل الدخول ---------- */
+function setPasswordVisibility(isVisible) {
+  const passwordInput = $("#l-pass");
+  const toggleButton = $("#toggle-password");
+  passwordInput.type = isVisible ? "text" : "password";
+  toggleButton.setAttribute(
+    "aria-label",
+    isVisible ? "Hide password" : "Show password",
+  );
+  toggleButton.setAttribute("aria-pressed", String(isVisible));
+  $(".password-eye", toggleButton).hidden = isVisible;
+  $(".password-eye-off", toggleButton).hidden = !isVisible;
+}
+
+function resetPasswordVisibility() {
+  setPasswordVisibility(false);
+}
+
 function showLogin() {
   $("#app").hidden = true;
   $("#login").hidden = false;
+  resetPasswordVisibility();
   $("#modal").hidden = true;
   $("#picker").hidden = true;
   document.body.style.overflow = "";
@@ -272,6 +290,7 @@ $("#login-form").addEventListener("submit", async (e) => {
     const role = await store.getRole();
     user = { email: authUser.email, role };
     $("#l-pass").value = "";
+    resetPasswordVisibility();
     await showApp();
   } catch (ex) {
     err.textContent = ex.message || "Invalid email or password.";
@@ -281,6 +300,12 @@ $("#login-form").addEventListener("submit", async (e) => {
     btn.textContent = "Sign in";
   }
 });
+
+$("#toggle-password").addEventListener("click", () => {
+  setPasswordVisibility($("#l-pass").type === "password");
+});
+
+$("#login-form").addEventListener("reset", resetPasswordVisibility);
 
 $("#logout").addEventListener("click", async () => {
   try {

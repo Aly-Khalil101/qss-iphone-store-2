@@ -12,7 +12,7 @@
       href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/admin.css" />
+    <link rel="stylesheet" href="css/admin.css?v=20261208a" />
   </head>
   <body>
     <svg
@@ -46,13 +46,53 @@
             required
             autocomplete="username"
         /></label>
-        <label
-          >Password<input
-            id="l-pass"
-            type="password"
-            required
-            autocomplete="current-password"
-        /></label>
+        <div class="password-field">
+          <label for="l-pass">Password</label>
+          <div class="password-input-wrap">
+            <input
+              id="l-pass"
+              type="password"
+              required
+              autocomplete="current-password"
+            />
+            <button
+              id="toggle-password"
+              class="password-toggle"
+              type="button"
+              aria-label="Show password"
+              aria-pressed="false"
+              aria-controls="l-pass"
+            >
+              <svg
+                class="password-eye"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <svg
+                class="password-eye-off"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                hidden
+              >
+                <path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                <path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.8 15.8 0 0 1-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8" />
+              </svg>
+            </button>
+          </div>
+        </div>
         <p id="login-err" class="error" role="alert" hidden></p>
         <button id="login-btn" class="btn primary" type="submit">
           Sign in
@@ -527,6 +567,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
     <script src="js/data.js?v=20261205c"></script>
     <script src="js/format-helpers.js"></script>
-    <script src="js/admin.js?v=20261207a"></script>
+    <script src="js/admin.js?v=20261208a"></script>
   </body>
 </html>
