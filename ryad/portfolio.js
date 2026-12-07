@@ -115,7 +115,7 @@
   };
 
   const languageToggle = document.querySelector("#language-toggle");
-  const whatsappUrl = "https://wa.me/201149765524";
+  const whatsappUrl = "https://wa.me/201149765524?text=Hi%20Ryad";
   let language = "en";
 
   try {

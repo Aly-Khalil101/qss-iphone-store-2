@@ -92,6 +92,96 @@ const can = {
   media: hasAdminPermissions,
 };
 
+let currentAdminView = "products";
+const ADMIN_VIEWS = ["products", "models", "categories", "settings"];
+
+function activateAdminView(view) {
+  const allowedView =
+    view === "models" && !can.media()
+      ? "products"
+      : (view === "categories" || view === "settings") && !can.categories()
+        ? "products"
+        : ADMIN_VIEWS.includes(view)
+          ? view
+          : "products";
+  currentAdminView = allowedView;
+  $$(".tab").forEach((tab) =>
+    tab.classList.toggle("active", tab.dataset.tab === allowedView),
+  );
+  ADMIN_VIEWS.forEach((tab) => {
+    const section = $(`#tab-${tab}`);
+    if (section) section.hidden = tab !== allowedView;
+  });
+}
+
+function resetAdminHistory() {
+  const baseState = {
+    qssAdmin: true,
+    view: "products",
+    modal: null,
+    base: true,
+  };
+  history.replaceState(baseState, "");
+  history.pushState({ ...baseState, base: false, guard: true }, "");
+}
+
+function pushAdminHistoryState(view, modal = null) {
+  if (history.state?.qssAdmin && history.state.view === view &&
+      history.state.modal === modal) {
+    return;
+  }
+  history.pushState({ qssAdmin: true, view, modal }, "");
+}
+
+function restoreAdminHistoryState(state) {
+  activateAdminView(state.view);
+  let modal = state.modal;
+  if (modal === "picker" && !pickerState) {
+    modal = "product";
+    history.replaceState({ ...state, modal }, "");
+  }
+  const productModalOpen = modal === "product" || modal === "picker";
+  $("#modal").hidden = !productModalOpen;
+  $("#picker").hidden = modal !== "picker";
+  document.body.style.overflow = productModalOpen ? "hidden" : "";
+  if (modal === "picker") drawPicker();
+}
+
+window.addEventListener("popstate", (event) => {
+  if (event.state?.qssAdmin) {
+    restoreAdminHistoryState(event.state);
+    if (event.state.base) {
+      history.pushState(
+        {
+          qssAdmin: true,
+          view: currentAdminView,
+          modal: null,
+          guard: true,
+        },
+        "",
+      );
+    }
+    return;
+  }
+
+  restoreAdminHistoryState({
+    qssAdmin: true,
+    view: currentAdminView,
+    modal: null,
+  });
+  history.pushState(
+    {
+      qssAdmin: true,
+      view: currentAdminView,
+      modal: null,
+      guard: true,
+    },
+    "",
+  );
+});
+
+resetAdminHistory();
+
 /* ---------- Toast ---------- */
 let toastTimer;
 function toast(msg, isErr) {
@@ -144,6 +234,9 @@ function resolveProductThumb(p) {
 function showLogin() {
   $("#app").hidden = true;
   $("#login").hidden = false;
+  $("#modal").hidden = true;
+  $("#picker").hidden = true;
+  document.body.style.overflow = "";
 }
 
 async function showApp() {
@@ -159,13 +252,7 @@ async function showApp() {
   if (catsTabBtn) catsTabBtn.hidden = !can.categories();
   if (settingsTabBtn) settingsTabBtn.hidden = !can.categories();
 
-  $$(".tab").forEach((x) =>
-    x.classList.toggle("active", x.dataset.tab === "products"),
-  );
-  $("#tab-products").hidden = false;
-  $("#tab-models").hidden = true;
-  $("#tab-categories").hidden = true;
-  $("#tab-settings").hidden = true;
+  activateAdminView("products");
   await refresh();
   if (can.categories()) await loadStoreSettings();
 }
@@ -199,6 +286,7 @@ $("#logout").addEventListener("click", async () => {
   try {
     await store.logout();
     user = null;
+    resetAdminHistory();
     showLogin();
   } catch (ex) {
     toast(ex.message || "Sign out failed", true);
@@ -229,11 +317,9 @@ $$(".tab").forEach((b) =>
     if (b.dataset.tab === "models" && !can.media()) return;
     if (b.dataset.tab === "categories" && !can.categories()) return;
     if (b.dataset.tab === "settings" && !can.categories()) return;
-    $$(".tab").forEach((x) => x.classList.toggle("active", x === b));
-    $("#tab-products").hidden = b.dataset.tab !== "products";
-    $("#tab-models").hidden = b.dataset.tab !== "models";
-    $("#tab-categories").hidden = b.dataset.tab !== "categories";
-    $("#tab-settings").hidden = b.dataset.tab !== "settings";
+    if (currentAdminView === b.dataset.tab) return;
+    activateAdminView(b.dataset.tab);
+    pushAdminHistoryState(currentAdminView);
   }),
 );
 
@@ -295,12 +381,17 @@ function openPicker({ title, options, value, allowCustom, onPick }) {
   $("#picker-title").textContent = title;
   $("#picker-search").value = "";
   $("#picker").hidden = false;
+  pushAdminHistoryState(currentAdminView, "picker");
   drawPicker();
   setTimeout(() => $("#picker-search").focus(), 60);
 }
 function closePicker() {
   $("#picker").hidden = true;
-  pickerState = null;
+  if (history.state?.qssAdmin && history.state.modal === "picker") {
+    history.back();
+  } else {
+    pickerState = null;
+  }
 }
 function drawPicker() {
   if (!pickerState) return;
@@ -1472,11 +1563,19 @@ function openModal(p, isDuplicate = false) {
 
   $("#modal").hidden = false;
   document.body.style.overflow = "hidden";
+  pushAdminHistoryState(currentAdminView, "product");
   setTimeout(() => $("#f-name").focus(), 50);
 }
 function closeModal() {
+  if (!$("#picker").hidden) {
+    closePicker();
+    return;
+  }
   $("#modal").hidden = true;
   document.body.style.overflow = "";
+  if (history.state?.qssAdmin && history.state.modal === "product") {
+    history.back();
+  }
 }
 
 $("#add-product").addEventListener("click", () => {
