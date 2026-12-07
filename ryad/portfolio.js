@@ -19,9 +19,15 @@
         "I’m Ryad Mohamed, founder of QSS Store and Zed. After experiencing the frustration and risk of buying an iPhone myself, I built QSS Store from the ground up to spare customers the same uncertainty and offer inspected iPhones with a clear, reassuring experience.",
       "hero.cta": "Start a conversation",
       "hero.focus": "iPhone retail · Clothing",
-      "story.label": "Why I founded QSS Store",
-      "story.quote":
-        "I went through the frustration and risk of buying an iPhone myself. That’s why I founded and built QSS Store from the ground up: to spare customers the same uncertainty and wasted effort, with inspected iPhones, clear details, and a more reassuring experience.",
+      "story.label": "About Me",
+      "about.paragraph1":
+        "With over 6 years of experience in the iPhone market, I have built my reputation on trust, transparency, and customer satisfaction.",
+      "about.paragraph2":
+        "My approach goes beyond simply selling iPhones. I believe every customer deserves reliable service, the longest possible warranty, and continuous support even after the purchase.",
+      "about.paragraph3":
+        "I focus on protecting my customers from common market risks, misleading deals, and scams by providing honest guidance and helping them make informed decisions.",
+      "about.paragraph4":
+        "My goal is simple: to make buying an iPhone a safe, smooth, and worry-free experience.",
       "story.signature": "Ryad Mohamed · Founder of QSS Store & Zed",
       "ventures.label": "Two businesses",
       "ventures.title": "Different worlds. One standard of care.",
@@ -30,8 +36,11 @@
         "I founded and built QSS Store from the ground up to offer inspected, reliable iPhones with clear details and peace of mind.",
       "ventures.qssLink": "Explore QSS Store",
       "ventures.zedType": "Founder · Clothing store",
-      "ventures.zedDescription":
-        "Founded by Ryad, Zed is a clothing store built around quality apparel and a thoughtful customer experience.",
+      "ventures.zedTitle": "ZED Clothing Brand",
+      "ventures.zedDescription1":
+        "Alongside my work in the iPhone market, I am also the founder of ZED, a clothing brand based in Hadayek Helwan, Egypt.",
+      "ventures.zedDescription2":
+        "ZED represents my passion for business, quality, and building a brand that customers can trust.",
       "ventures.zedFocus": "Quality apparel · Customer care",
       "contact.label": "GET IN TOUCH",
       "contact.title": "Let’s talk business.",
@@ -66,9 +75,15 @@
         "أنا رياض محمد، مؤسس QSS Store وZed. بعد ما عشت بنفسي حيرة ومخاطرة شراء الآيفون، بنيت QSS Store من الصفر عشان أوفّر على الناس نفس القلق والمخاطرة، وأقدملهم أجهزة مفحوصة وتجربة شراء واضحة ومريحة.",
       "hero.cta": "خلّينا نتكلم",
       "hero.focus": "بيع أجهزة آيفون · ملابس",
-      "story.label": "ليه أسست QSS Store",
-      "story.quote":
-        "عشت بنفسي حيرة ومخاطرة شراء الآيفون. عشان كده أسست وبنيت QSS Store من الصفر عشان أوفّر على الناس نفس القلق والمجهود الضايع، وأقدملهم أجهزة مفحوصة بمعلومات واضحة وتجربة شراء تطمّنهم.",
+      "story.label": "نبذة عني",
+      "about.paragraph1":
+        "بخبرة أكتر من 6 سنين في سوق الآيفون، بنيت سمعتي على الثقة والوضوح ورضا العملاء.",
+      "about.paragraph2":
+        "شغلي مش مجرد بيع آيفون وخلاص؛ أنا مؤمن إن كل عميل يستحق خدمة مضمونة، وأطول فترة ضمان ممكنة، ومتابعة مستمرة حتى بعد الشراء.",
+      "about.paragraph3":
+        "تركيزي الأساسي إني أحمي عملائي من مشاكل السوق المعتادة، والعروض المضللة، والنصب، من خلال نصيحة أمينة تساعدهم ياخدوا القرار الصح وهم مطمنين.",
+      "about.paragraph4":
+        "هدفي بسيط: إن تجربة شراء الآيفون معانا تكون آمنة، سهلة، ومن غير أي قلق.",
       "story.signature": "رياض محمد · مؤسس QSS Store وZed",
       "ventures.label": "مشروعين",
       "ventures.title": "مجالين مختلفين واهتمام واحد بالعميل.",
@@ -77,8 +92,11 @@
         "أسست QSS Store وبنيته من الصفر عشان أقدّم أجهزة آيفون مفحوصة وموثوقة بمعلومات واضحة وراحة بال.",
       "ventures.qssLink": "اكتشف QSS Store",
       "ventures.zedType": "مؤسس · متجر ملابس",
-      "ventures.zedDescription":
-        "أسست Zed كمتجر ملابس بيركّز على جودة القطع وتجربة مريحة واهتمام حقيقي بالعميل.",
+      "ventures.zedTitle": "براند ZED للملابس",
+      "ventures.zedDescription1":
+        "بجانب شغلي في سوق الآيفون، أنا كمان مؤسس براند ZED للملابس في حدائق حلوان، مصر.",
+      "ventures.zedDescription2":
+        "براند ZED بيعبّر عن شغفي بالبيزنس والجودة، وبناء براند يثق فيه العملاء.",
       "ventures.zedFocus": "ملابس بجودة · اهتمام بالعميل",
       "contact.label": "للتواصل المباشر",
       "contact.title": "خلّينا نتكلم في الشغل.",
